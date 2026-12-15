@@ -8,9 +8,16 @@ import {shared,syncShared} from '../scene/shared.js'
 import {addSky} from '../scene/sky.js'
 import {buildValley} from '../scene/terrain.js'
 import {buildClouds} from '../scene/clouds.js'
+import {LoadError} from '../scene/loading.js'
 import finish from '../shaders/finish.glsl?raw'
 export function createStage(canvas,params,{falls,landmark}={}) {
-  const renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',antialias:false,stencil:false,alpha:false})
+  let renderer
+  try{
+    renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',antialias:false,stencil:false,alpha:false})
+  }catch(cause){
+    if(!cause.message?.startsWith('Error creating WebGL context'))throw cause
+    throw new LoadError('WEBGL2','无法启动 WebGL 2',cause)
+  }
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.outputColorSpace=T.SRGBColorSpace
   renderer.autoClear=true

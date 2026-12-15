@@ -2,6 +2,7 @@ import * as T from 'three'
 import {MeshoptDecoder} from 'meshoptimizer/meshopt_decoder.module.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js'
+import {LoadError} from '../scene/loading.js'
 
 // The asset directory is the only source of run-time character geometry.
 // The loader caches source files. Instances have independent skeletons and clocks.
@@ -23,30 +24,75 @@ async function modelLoader(){
 const ready=modelLoader()
 
 const pending=new Map()
-function load(url,progress){
-  if(!pending.has(url))pending.set(url,ready.then(loader=>loader.loadAsync(url,progress)))
+const labels={mupeiling:'慕沛灵',mupeiling_arms:'手臂',faxiang:'法相',crowd_m:'男弟子',crowd_w:'女弟子'}
+const glbMagic=0x46546c67
+async function readModel(url,name,progress){
+  // Reuse the preload response. Retry interrupted transfers, not parsing,
+  // permanent HTTP errors or a decoder that cannot start on this device.
+  const file=new T.FileLoader().setResponseType('arraybuffer')
+  for(let attempt=0;;attempt++){
+    try{
+      const bytes=await file.loadAsync(url,progress)
+      // A proxy can finish a short response without a network exception.
+      const header=new DataView(bytes)
+      if(bytes.byteLength>=12&&header.getUint32(0,true)===glbMagic&&header.getUint32(8,true)>bytes.byteLength){
+        throw Error('Incomplete GLB transfer')
+      }
+      return bytes
+    }catch(cause){
+      const status=cause.response?.status
+      const transient=!status||status===408||status===429||status>=500
+      if(!transient||attempt>=2||cause.name==='AbortError'){
+        const info=status?' · HTTP '+status:''
+        throw new LoadError('MODEL_DOWNLOAD',name+'模型下载失败'+info,cause)
+      }
+      await new Promise(resolve=>setTimeout(resolve,attempt===0?500:1500))
+    }
+  }
+}
+async function loadModel(url,name,progress){
+  const loader=await ready.catch(cause=>{
+    throw new LoadError('DECODER','模型解码器加载失败',cause)
+  })
+  const bytes=await readModel(url,name,progress)
+  try{
+    const header=new DataView(bytes)
+    if(header.getUint32(0,true)!==glbMagic||header.getUint32(8,true)!==bytes.byteLength){
+      throw Error('Invalid GLB header or length')
+    }
+    return await loader.parseAsync(bytes,T.LoaderUtils.extractUrlBase(url))
+  }catch(cause){
+    throw new LoadError('MODEL_DATA',name+'模型解析失败',cause)
+  }
+}
+function load(key,progress){
+  const url=sources[key]
+  if(!pending.has(url)){
+    const id=key.split('/').pop().slice(0,-4)
+    pending.set(url,loadModel(url,labels[id]||id,progress))
+  }
   return pending.get(url)
 }
 
 // Start all requests before terrain generation. A preload hint, two arms
 // and many disciples still share a single fetch and parse per file.
 export function preloadModels(progress){
-  const urls=Object.values(sources)
-  const fractions=new Float32Array(urls.length)
+  const keys=Object.keys(sources)
+  const fractions=new Float32Array(keys.length)
   function report(i,value){
-    fractions[i]=value
-    progress(fractions.reduce((a,b)=>a+b,0)/urls.length)
+    fractions[i]=Math.max(fractions[i],value)
+    progress(fractions.reduce((a,b)=>a+b,0)/keys.length)
   }
-  return Promise.all(urls.map((url,i)=>load(url,event=>{
+  return Promise.all(keys.map((key,i)=>load(key,event=>{
     // Content-Length may be missing or refer to the HTTP-compressed size.
     // Reserve the final step for the completed glTF parse.
     if(event.total)report(i,.9*Math.min(1,event.loaded/event.total))
   }).then(()=>report(i,1))))
 }
 export async function actor(name,adaptClip) {
-  const url=sources['../../assets/models/'+name+'.glb']
-  if(!url)throw new Error('缺少人物文件 '+name+'.glb')
-  const data=await load(url)
+  const key='../../assets/models/'+name+'.glb'
+  if(!sources[key])throw new Error('缺少人物文件 '+name+'.glb')
+  const data=await load(key)
   const animations=adaptClip?data.animations.map(adaptClip):data.animations
   const root=cloneRig(data.scene),meshes=[]
   root.traverse(o=>{

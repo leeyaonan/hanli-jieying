@@ -3,9 +3,10 @@ import {U,V,pulse,bell,rad,tau} from '../scene/math.js'
 import {craft,patina} from '../scene/court/build.js'
 import {edit} from '../timeline/score.js'
 import pattern from '../data/flask.json'
-import contactURL from '../../assets/models/jade-contact.png?url'
+import {loadTexture} from '../scene/loading.js'
+import contactURL from '../../assets/models/jade-contact.png?inline'
 
-export const loadContact=()=>new T.TextureLoader().loadAsync(contactURL)
+export const loadContact=()=>loadTexture(contactURL,'酒葫芦')
 
 // The lip, basket and pinched waist in #9499 / #9608. Wrist space, metres.
 // Measure contact on the same profile as the mesh, also from the palm side.

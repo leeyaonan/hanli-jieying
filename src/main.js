@@ -4,6 +4,7 @@ import {cadence} from './render/cadence.js'
 import {soundtrack} from './sound/player.js'
 import {preloadModels} from './characters/asset.js'
 import {makeWorld} from './scene/world.js'
+import {LoadError} from './scene/loading.js'
 import {inputs} from './player/look.js'
 import {transition} from './camera/transition.js'
 import {opening} from './ui/opening.js'
@@ -236,4 +237,30 @@ async function start(){
   else play(world,audio)
   loading.hidden=true
 }
-start().catch(e=>{loading.textContent='场景加载失败，请检查 WebGL 2 后刷新';console.error(e)})
+function showFailure(error){
+  console.error(error)
+  const known=error instanceof LoadError
+  const code=known?error.code:'SCENE'
+  const tips={
+    MODEL_DOWNLOAD:error?.cause?.response?.status
+      ?'请稍后重试。若仍失败，请反馈模型名称和 HTTP 状态码。'
+      :'请检查网络连接后重试，若仍失败可尝试切换网络。',
+    MODEL_DATA:'请重新加载。若仍失败，请反馈模型名称和错误码。',
+    DECODER:'请检查网络连接，或换用新版浏览器重试。',
+    WEBGL2:'请检查浏览器的图形加速设置，重启浏览器后再试。',
+  }
+  const title=document.createElement('strong')
+  const hint=document.createElement('span')
+  const detail=document.createElement('small')
+  const retry=document.createElement('button')
+  title.textContent=known?error.message:'场景初始化失败'
+  hint.textContent=tips[code]||'请重新加载。若仍失败，请反馈错误码和控制台信息。'
+  detail.textContent='错误码 '+code
+  retry.type='button'
+  retry.textContent='重新加载'
+  retry.addEventListener('click',()=>location.reload())
+  loading.dataset.error=code
+  loading.setAttribute('role','alert')
+  loading.replaceChildren(title,hint,detail,retry)
+}
+start().catch(showFailure)

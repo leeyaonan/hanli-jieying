@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
 const site = new URL(process.argv[2] || 'http://127.0.0.1:5173/')
+const retry = process.argv.includes('--retry')
 assert.ok(site.protocol==='http:' && site.hostname==='127.0.0.1' && site.pathname.endsWith('/'),
   'Use a local address ending in /')
 const executablePath = [
@@ -29,8 +30,12 @@ try {
   const page = await browser.newPage()
   page.setDefaultTimeout(60000)
   const errors = [], models = []
+  let interrupted = false
   page.on('pageerror',err=>errors.push(err.message))
-  page.on('console',m=>{ if (m.type()==='error') errors.push(m.text()) })
+  page.on('console',m=>{
+    if (interrupted && m.text().includes('net::ERR_CONNECTION_RESET')) return
+    if (m.type()==='error') errors.push(m.text())
+  })
   page.on('response',r=>{
     if (r.status()>=400) errors.push(r.status()+' '+r.url())
     const path = new URL(r.url()).pathname
@@ -40,12 +45,19 @@ try {
   await page.setRequestInterception(true)
   page.on('request',req=>{
     const url = req.url()
+    if (retry && !interrupted && url.startsWith(site.href) && req.resourceType()!=='script'
+        && /\/mupeiling(?:-[\w-]+)?\.glb$/.test(new URL(url).pathname)) {
+      interrupted = true
+      return req.abort('connectionreset')
+    }
     if (url.startsWith(site.href) || /^(blob:|data:)/.test(url)) return req.continue()
     errors.push('Unexpected request '+url)
     return req.abort()
   })
   await page.goto(new URL('?t=14',site).href,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('#enter',{visible:true})
+  assert.equal(interrupted,retry,'Expected the simulated model interruption before entry')
+  if (interrupted) console.log('OK · recovered from an interrupted model request')
   assert.equal(models.length,5,'Expect one fetch per GLB before entry')
   assert.equal(new Set(models).size,5,'Five different actors must already be available')
   await page.click('#enter')

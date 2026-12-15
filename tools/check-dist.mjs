@@ -45,6 +45,13 @@ await MeshoptDecoder.ready
 assert.equal(assets.length,5)
 assert.deepEqual(hints('index.html').sort(),assets.sort())
 assert.deepEqual(hints('src/sandbox/faxiang.html'),assets.filter(f=>f.startsWith('faxiang-')))
+const scripts = readdirSync(new URL('assets/',root)).filter(f=>f.endsWith('.js'))
+  .map(f=>readFileSync(new URL('assets/'+f,root),'utf8'))
+for (const name of ['mu-expression.png','jade-contact.png']) {
+  const png = readFileSync(new URL('../assets/models/'+name,import.meta.url))
+  assert(scripts.some(js=>js.includes('data:image/png;base64,'+png.toString('base64'))),
+    'Missing or modified inline texture: '+name)
+}
 let original = 0, delivered = 0, views = 0
 for (const name of ['crowd_m','crowd_w','mupeiling','mupeiling_arms','faxiang']) {
   const file = assets.find(f=>f.startsWith(name+'-'))

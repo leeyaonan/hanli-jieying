@@ -98,7 +98,11 @@ npm run preview -- --port 4173 --strictPort
 
 ## 常见问题
 
-**卡在加载页**　通过 HTTP 打开，避免双击 HTML。检查浏览器 WebGL 2 和硬件加速，再看网络面板里五个 GLB 是否成功返回。执行 `npm run check:assets` 可检查模型结构。
+**加载失败**　通过 HTTP 打开，避免双击 HTML。进入前会预加载全部五个模型。传输中断时，页面会对出错的模型自动重试，最多两次。
+
+- `MODEL_DOWNLOAD` 表示模型下载失败。可点「重新加载」，若仍失败，请在浏览器网络面板查看对应 GLB 的请求和状态码。
+- `MODEL_DATA` 表示模型数据无法解析。检查返回内容是否为完整的 GLB，开发时可执行 `npm run check:assets` 和 `npm run check:dist`。
+- `WEBGL2` 表示图形上下文创建失败。检查浏览器的图形加速设置，重启浏览器后再试。
 
 **帧率偏低**　先按 `Q` 降低画质。也可将 [config.json](src/data/config.json) 的 `quality` 改为 `1` 或 `0`，保留 `dynamicResolution: true`。
 

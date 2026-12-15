@@ -2,11 +2,12 @@ import * as T from 'three'
 import {U} from '../scene/math.js'
 import nails from '../shaders/fingertips.glsl?raw'
 import lids from '../shaders/lids.glsl?raw'
-import patches from '../../assets/models/mu-expression.png?url'
+import {loadTexture} from '../scene/loading.js'
+import patches from '../../assets/models/mu-expression.png?inline'
 import noise from '../shaders/noise.glsl?raw'
 
 export async function tailor(s){
-  const pigment=await new T.TextureLoader().loadAsync(patches)
+  const pigment=await loadTexture(patches,'慕沛灵面部')
   pigment.flipY=false
   pigment.colorSpace=T.SRGBColorSpace
   pigment.anisotropy=4

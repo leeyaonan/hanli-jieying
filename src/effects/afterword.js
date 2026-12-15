@@ -1,7 +1,8 @@
 import {
   AdditiveBlending,BufferAttribute,BufferGeometry,CanvasTexture,Mesh,OrthographicCamera,
-  PlaneGeometry,Points,Scene,ShaderMaterial,TextureLoader,Vector2,
+  PlaneGeometry,Points,Scene,ShaderMaterial,Vector2,
 } from 'three'
+import {loadTexture} from '../scene/loading.js'
 import {U,pulse,rng,smooth} from '../scene/math.js'
 import {score} from '../timeline/score.js'
 import layout from '../data/afterword.json'
@@ -19,10 +20,9 @@ const last=pages.length-1
 // The supplied plates have opaque backgrounds and uneven margins. Keep
 // the original coverage of every stroke, and centre the ink, not its file.
 async function loadInk(){
-  const loader=new TextureLoader()
   return Promise.all(pages.map(async (page,index)=>{
     const file='../../assets/calligraphy/'+String(index+1).padStart(2,'0')+'.png'
-    const texture=sources[file]?await loader.loadAsync(sources[file]):typeset(page)
+    const texture=sources[file]?await loadTexture(sources[file],'片尾第'+(index+1)+'幅'):typeset(page)
     texture.flipY=false
     return texture
   }))

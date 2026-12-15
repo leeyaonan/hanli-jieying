@@ -2,7 +2,7 @@ import * as T from 'three'
 import {actor} from './asset.js'
 import {makeSleeve} from './sleeves.js'
 import {tailor} from './fabric.js'
-import {flask} from './flask.js'
+import {flask,loadContact} from './flask.js'
 import {pourWine} from '../effects/wine.js'
 import {footPlant} from './footing.js'
 import {V,rad,smooth,pulse,clamp,bell,pi} from '../scene/math.js'
@@ -12,17 +12,20 @@ const {posture}=edit
 
 export async function createMu(stage){
   const {s,scene}=stage
-  const [woman,armR,armL]=await Promise.all([actor('mupeiling'),actor('mupeiling_arms'),actor('mupeiling_arms')])
+  // The two masks can load in parallel with the rig, before we attach the flask.
+  const [woman,armR,armL,fabric,contact]=await Promise.all([
+    actor('mupeiling'),actor('mupeiling_arms'),actor('mupeiling_arms'),tailor(s),loadContact(),
+  ])
   const {root,meshes}=woman
   const hero=new T.Group()
   hero.name='慕沛灵';hero.add(root)
   scene.add(hero)
-  const fabric=await tailor(s),body={}
+  const body={}
   root.traverse(o=>{if(o.isBone)body[o.name]=o})
   for(const m of meshes)fabric.apply(m)
   const right=makeSleeve(armR,-1,body,fabric.apply)
   const left=makeSleeve(armL,1,body,fabric.apply)
-  const vessel=await flask(right.wrist,s)
+  const vessel=flask(right.wrist,s,contact)
   const wine=pourWine(scene,s,hero,vessel.group,body.Head,body.Jaw)
   const plant=footPlant(woman)
   const eye=V(),head=V()

@@ -48,7 +48,9 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1 -
 
 ## 替换模型时需要保留什么
 
-[加载器](../src/characters/asset.js) 会按文件主名缓存并克隆角色。原 GLB 属性名为大写，Three.js 加载后代码使用小写。把备份放在 `assets/editable/`，`assets/models/` 下的 GLB 会被 Vite 收集。
+[加载器](../src/characters/asset.js) 按上表的五个文件名收集模型，同一文件只解析一次，各实例独立驱动。原 GLB 属性名为大写，Three.js 加载后代码使用小写。备份放在 `assets/editable/`。
+
+修改模型时请使用 `assets/models/` 下的原件。`dist/assets/` 中的文件经过无损压缩，每次构建都会重新生成。替换原件后执行 `npm run build` 和 `npm run check:dist`，确认压缩后再解码的数据与新原件完全一致。
 
 |对象|自定义顶点属性与约定|
 |---|---|

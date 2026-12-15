@@ -4,7 +4,7 @@
 
 **五分钟，五种视角，一场发生在落云宗上空的天地异象。** 从慕沛灵眼中望出去，先是毯边掠过的山尖，接着是逆风而来的灵潮。等你走到观礼台，抬头就能看见韩立在云中结印。
 
-[本地运行](#本地运行) · [画面与时间点](#画面与时间点) · [操作](#操作) · [改一处试试](#改一处试试) · [模型与贴图](assets/README.md) · [静态部署](#静态部署) · [参与开发](CONTRIBUTING.md)
+[本地运行](#本地运行) · [画面与时间点](#画面与时间点) · [操作](#操作) · [改一处试试](#改一处试试) · [模型与贴图](assets/README.md) · [构建与预览](#构建与预览) · [参与开发](CONTRIBUTING.md)
 
 这是《凡人修仙传》的非官方同人项目。场景由 **Three.js、WebGL 2 和 GLSL** 实时绘制。你可以在同一秒切换镜头，绕到人物侧面看动作，也可以落地后自己走上观礼台。全程无需视频文件、后端服务或建模平台账号。
 
@@ -81,40 +81,20 @@ npm run dev -- --port 5173 --strictPort
 
 剪辑表把五章分为 81 段。改变节奏可以先调 `shots[].duration` 或 `stages[].rate`。`from` 和 `to` 使用连续的 25 帧时间轴，`source` 只用于记录参考帧。改动后检查[播放与声音映射](src/timeline/score.js)，尤其是对白、光波和尾声交接处。
 
-## 静态部署
+## 构建与预览
+
+安装依赖后，在项目根目录执行以下命令。
 
 ```sh
-npm ci
 npm run check:assets
 npm run build
+npm run check:dist
 npm run preview -- --port 4173 --strictPort
 ```
 
-在 [4173 端口](http://127.0.0.1:4173/) 确认生产构建。预览命令用于本机验收。线上只需把 **`dist/` 里的内容** 放到静态目录，保留子目录结构。构建使用[相对路径](vite.config.js)，可以挂在域名根目录，也可以挂在 `/hanli/`。
+打开[本地预览](http://127.0.0.1:4173/)，试着从开场直接拖到 **03:30**。五个模型会并行加载，等模型解码和场景预热完成才显示「进入」，跳转时无需补载。单独打开[法相调参页](http://127.0.0.1:4173/src/sandbox/faxiang.html)只加载法相。
 
-```text
-dist/
-├── index.html                 主场景
-├── assets/                    带哈希的 JS、CSS、模型和贴图
-└── src/sandbox/faxiang.html   独立调参页
-```
-
-例如使用 Nginx，将构建结果放到 `/var/www/site/hanli/` 后，在已有的 `server` 块中加入以下配置。路径按自己的站点修改。
-
-```nginx
-location = /hanli {
-    return 301 /hanli/$is_args$args;
-}
-location /hanli/ {
-    root /var/www/site;
-    index index.html;
-    try_files $uri $uri/ =404;
-}
-```
-
-- 访问 `/hanli/`、`/hanli/?t=206.9` 和 `/hanli/src/sandbox/faxiang.html`。缺失的模型应返回 404，避免整站重写把首页 HTML 交给模型加载器。
-- 检查服务器 MIME 映射。JS 和 CSS 要返回正确的脚本和样式类型，GLB 建议使用 `model/gltf-binary`，自配 Ogg 使用 `audio/ogg`。两份 HTML 应及时更新，带哈希的资源可以长期缓存。
-- 建议先上传新资源，再更新两份 HTML，等旧缓存过期后清理旧资源。不要上传工作目录、`node_modules/`、自用素材或开发服务。加入自备音轨、字图后要重新构建并检查发布范围。
+[构建工具](tools/pack-model.mjs) 会对模型做无损压缩。五个 GLB 合计从 **26.87 MiB 降至 14.90 MiB**，保留顶点精度、索引顺序、骨骼和纹理。`npm run check:dist` 会解码构建产物，逐块对照原件，并核对两个页面的预加载清单。修改模型时请使用 [assets/models/](assets/models/) 里的原件。
 
 ## 常见问题
 

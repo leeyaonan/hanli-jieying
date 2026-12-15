@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
+    "build:gzip": "vite build && node tools/precompress.mjs",
+    "check:dist": "node tools/check-dist.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "check:assets": "node tools/check-assets.mjs",
     "smoke": "node tools/smoke.mjs"

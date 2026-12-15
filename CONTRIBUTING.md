@@ -12,6 +12,7 @@
 npm ci
 npm run check:assets
 npm run build
+npm run check:dist
 npm run preview -- --port 4173 --strictPort
 ```
 
@@ -21,7 +22,10 @@ npm run preview -- --port 4173 --strictPort
 npm run smoke -- http://127.0.0.1:4173/
 ```
 
-如果没有自动找到浏览器，请把环境变量 `CHROME_PATH` 设为可执行文件路径。测试会实际进入场景，切换配乐、暂停、跳转、切换机位，检查五个 GLB 的请求并打开独立调参页。也支持测试形如 `http://127.0.0.1:4173/hanli/` 的本地子路径，末尾保留斜杠。
+如果没有自动找到浏览器，请把环境变量 `CHROME_PATH` 设为可执行文件路径。也支持测试形如 `http://127.0.0.1:4173/hanli-jieying/` 的本地子路径，末尾保留斜杠。
+
+- `check:dist` 会解码发布模型，逐块对照原件，并核对 HTML 的预加载链接。
+- `smoke` 会检查进入前五个 GLB 各加载一次，在浏览器中切换配乐、暂停，从开头拖动进度条到 03:30，再往返跳转和切换机位，确认没有补载模型。独立调参页应只请求法相模型。
 
 |修改内容|建议检查|
 |---|---|

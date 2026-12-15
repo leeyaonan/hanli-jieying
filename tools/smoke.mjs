@@ -28,13 +28,14 @@ try {
   })
   const page = await browser.newPage()
   page.setDefaultTimeout(60000)
-  const errors = [], models = new Set()
+  const errors = [], models = []
   page.on('pageerror',err=>errors.push(err.message))
   page.on('console',m=>{ if (m.type()==='error') errors.push(m.text()) })
   page.on('response',r=>{
     if (r.status()>=400) errors.push(r.status()+' '+r.url())
     const path = new URL(r.url()).pathname
-    if (path.endsWith('.glb')) models.add(path)
+    // In dev, Vite also serves a tiny JS URL module at *.glb?import&url.
+    if (path.endsWith('.glb') && r.request().resourceType()!=='script') models.push(path)
   })
   await page.setRequestInterception(true)
   page.on('request',req=>{
@@ -45,6 +46,8 @@ try {
   })
   await page.goto(new URL('?t=14',site).href,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('#enter',{visible:true})
+  assert.equal(models.length,5,'Expect one fetch per GLB before entry')
+  assert.equal(new Set(models).size,5,'Five different actors must already be available')
   await page.click('#enter')
   await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>14.1)
   await page.keyboard.press('b')
@@ -53,7 +56,16 @@ try {
   await page.waitForSelector('#music[aria-pressed="true"]')
   await page.keyboard.press('Space')
   await page.waitForSelector('#pause[title^="继续"]')
-  for (const t of [102,123,158,183,211,224,248,294.7,298]) {
+  // Exercise a real drag from the opening to 03:30, then seek both ways.
+  await page.waitForFunction(()=>!document.pointerLockElement)
+  const rail = await page.$eval('#seek',el=>el.getBoundingClientRect().toJSON())
+  const y = rail.top + rail.height/2
+  await page.mouse.move(rail.left + rail.width*.047,y)
+  await page.mouse.down()
+  await page.mouse.move(rail.left + rail.width*.7,y,{steps:5})
+  await page.mouse.up()
+  await page.waitForFunction(()=>Math.abs(document.querySelector('#seek').valueAsNumber-210)<1)
+  for (const t of [14,102,123,158,183,211,224,248,294.7,298]) {
     await page.$eval('#seek',(input,s)=>{
       input.value=s
       input.dispatchEvent(new Event('input'))
@@ -63,14 +75,17 @@ try {
   }
   await page.keyboard.press('5')
   await page.waitForFunction(()=>document.querySelector('#camera-select').textContent.includes('导演'))
-  assert.equal(models.size,5,'All five models must load on the main page')
-  console.log('OK · entry, play, music, pause, seek, camera, 5 GLBs')
+  assert.equal(models.length,5,'No model fetches during playback or scrubbing')
+  console.log('OK · 5 GLBs before entry, play, music, pause, drag to 03:30, seek, camera')
+  models.length = 0
   await page.goto(new URL('src/sandbox/faxiang.html',site).href,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('#tune',{visible:true})
   await page.keyboard.press('g')
   await page.waitForSelector('#save',{visible:true})
   await page.keyboard.press('v')
   await page.waitForFunction(()=>document.querySelector('#mode').textContent==='无流纹')
+  assert.equal(models.length,1,'Lab only needs one model')
+  assert.match(models[0],/\/faxiang(?:-[\w-]+)?\.glb$/)
   assert.deepEqual(errors,[])
   console.log('OK · material lab, no remote assets or page errors')
 } finally {

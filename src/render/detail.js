@@ -3,8 +3,9 @@ import {BufferAttribute} from 'three'
 
 // The wasm implementation ships in the local module. Without WebAssembly
 // the renderer can still use the complete original indices everywhere.
-const supported=!!simplify.supported
-export const readyForDetail=supported?simplify.ready:Promise.resolve()
+let supported=!!simplify.supported
+// A host can block compilation even when the WebAssembly API is present.
+export const readyForDetail=supported?simplify.ready.catch(()=>{supported=false}):Promise.resolve()
 function attribute(source,data){
   const A=source.array.constructor
   return new BufferAttribute(data instanceof A?data:new A(data),1)

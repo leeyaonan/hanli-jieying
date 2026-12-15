@@ -1,0 +1,71 @@
+// Compare the files a browser will actually fetch with the editable originals.
+import assert from 'node:assert/strict'
+import {readFileSync, readdirSync} from 'node:fs'
+import {basename} from 'node:path'
+import {MeshoptDecoder} from 'meshoptimizer'
+import {readGlb} from './pack-model.mjs'
+
+const root = new URL('../dist/', import.meta.url)
+const assets = readdirSync(new URL('assets/',root)).filter(f=>f.endsWith('.glb'))
+const extension = 'EXT_meshopt_compression'
+function hints(page) {
+  const url = new URL(page,root)
+  const html = readFileSync(url,'utf8')
+  return [...html.matchAll(/<link [^>]*rel="preload"[^>]*>/g)]
+    .map(([tag])=>new URL(tag.match(/href="([^"]+)"/)[1],url))
+    .filter(link=>link.pathname.endsWith('.glb'))
+    .map(link=>{
+      assert.equal(new URL('./',link).href,new URL('assets/',root).href)
+      return basename(link.pathname)
+    })
+}
+
+function slice(bin, {byteOffset=0,byteLength}) {
+  const view = bin.subarray(byteOffset,byteOffset+byteLength)
+  assert.equal(view.length,byteLength)
+  return view
+}
+function content({doc,bin}, i) {
+  const view = doc.bufferViews[i]
+  const ext = view.extensions?.[extension]
+  if (!ext) {
+    assert.equal(view.buffer,0)
+    return slice(bin,view)
+  }
+  assert.equal(ext.buffer,0)
+  assert.equal(view.buffer,1)
+  assert((view.byteOffset ?? 0) + view.byteLength <= doc.buffers[1].byteLength)
+  assert.equal(ext.count * ext.byteStride,view.byteLength)
+  const bytes = new Uint8Array(view.byteLength)
+  MeshoptDecoder.decodeGltfBuffer(bytes,ext.count,ext.byteStride,slice(bin,ext),ext.mode,ext.filter)
+  return bytes
+}
+
+await MeshoptDecoder.ready
+assert.equal(assets.length,5)
+assert.deepEqual(hints('index.html').sort(),assets.sort())
+assert.deepEqual(hints('src/sandbox/faxiang.html'),assets.filter(f=>f.startsWith('faxiang-')))
+let original = 0, delivered = 0, views = 0
+for (const name of ['crowd_m','crowd_w','mupeiling','mupeiling_arms','faxiang']) {
+  const file = assets.find(f=>f.startsWith(name+'-'))
+  assert(file,'Missing production GLB: '+name)
+  const raw = readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url))
+  const packed = readFileSync(new URL('assets/'+file,root))
+  const a = readGlb(raw), b = readGlb(packed)
+  assert.equal(a.doc.bufferViews.length,b.doc.bufferViews.length)
+  // Only container offsets and extension metadata are allowed to differ.
+  for (const key of ['accessors','meshes','nodes','skins','animations','images','textures','materials','scenes'])
+    assert.deepEqual(b.doc[key],a.doc[key],name+' · '+key)
+  for (const [i,view] of a.doc.bufferViews.entries()) {
+    assert.equal(view.target,b.doc.bufferViews[i].target)
+    assert.equal(view.byteStride,b.doc.bufferViews[i].byteStride)
+    assert(content(a,i).equals(content(b,i)),name+' · changed binary data in view '+i)
+    views++
+  }
+  console.log(name.padEnd(16),raw.length,'→',packed.length,'bytes')
+  original += raw.length
+  delivered += packed.length
+}
+assert(delivered < original,'Models did not shrink')
+console.log('OK ·',views,'identical views ·',original,'→',delivered,'bytes ·',
+  (100*(1-delivered/original)).toFixed(1)+'% smaller')

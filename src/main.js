@@ -2,6 +2,7 @@ import {prepareVoices} from './sound/voices.js'
 import {prepare} from './render/prepare.js'
 import {cadence} from './render/cadence.js'
 import {soundtrack} from './sound/player.js'
+import {preloadModels} from './characters/asset.js'
 import {makeWorld} from './scene/world.js'
 import {inputs} from './player/look.js'
 import {transition} from './camera/transition.js'
@@ -224,11 +225,11 @@ function play(world,audio){
 async function start(){
   const show=n=>loading.style.setProperty('--load',n)
   show(.09)
-  const ready=makeWorld(canvas)
-  show(.31)
+  const models=preloadModels(fraction=>show(.09+.32*fraction))
+  const ready=Promise.all([makeWorld(canvas),models])
   const audio=qa?null:soundtrack(!!config.muted)
   if(!qa)prepareVoices()
-  const world=await ready
+  const [world]=await ready
   show(.43)
   if(!qa||flags.has('warm'))await prepare(world,show)
   if(qa)tools(world)

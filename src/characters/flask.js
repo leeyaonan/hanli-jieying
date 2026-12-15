@@ -5,10 +5,11 @@ import {edit} from '../timeline/score.js'
 import pattern from '../data/flask.json'
 import contactURL from '../../assets/models/jade-contact.png?url'
 
+export const loadContact=()=>new T.TextureLoader().loadAsync(contactURL)
+
 // The lip, basket and pinched waist in #9499 / #9608. Wrist space, metres.
 // Measure contact on the same profile as the mesh, also from the palm side.
-export async function flask(wrist,s) {
-  const contact=await new T.TextureLoader().loadAsync(contactURL)
+export function flask(wrist,s,contact) {
   contact.flipY=false
   contact.wrapS=T.RepeatWrapping
   contact.needsUpdate=true

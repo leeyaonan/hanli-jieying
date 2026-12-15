@@ -1,0 +1,31 @@
+varying vec3 vP;
+varying vec2 vSt;
+uniform float uClock,uApproachFlash,uCloudBraid;
+void main(){
+  float t=uClock-192.;
+  float y=vSt.y;
+  float fade=smoothstep(.047,.274,y)*(1.-smoothstep(.671,.98,y))*smoothstep(81.,451.,distance(cameraPosition,vP));
+  vec3 ray=normalize(cameraPosition-vP);
+  fade*=smoothstep(.093,.286,abs(dot(ray,normalize(cross(dFdx(vP),dFdy(vP))))));
+  if(fade<.006)discard;
+  vec2 q=normalize(vP.xz);
+  vec2 m=n3(q*4.61+vec2(.08*t,4.11*y)).rg-.5;
+  float spout=f2(q*6.35+vec2(1.67*y,-2.41*y-.514*t)+1.467*m);
+  vec2 b=m*.79+3.54*spout+vec2(-.487*y,3.56*y+t*.626);
+  float fire=f2(q*47.+b);
+  float flash=sd(fire-.631,.061);
+  float stripe=pow(sat(spout+.792*flash-.194),2.);
+  vec3 jade=vec3(.019,1.636,1.093);
+  vec3 flame=mix(jade,vec3(.339,.624,1.711),smoothstep(.336,.561,sn(12.*q)));
+  flame=mix(flame,vec3(1.66,1.21,.377),smoothstep(.571,.697,sn(7.*q+.41)));
+  float gap=sn(q*4.81+m*.87+vec2(.51*y,.283*y+.061*t));
+  vec3 a=flame*(.102+.287*stripe+.853*stripe*flash)*uCloudBraid;
+  a*=smoothstep(.239,.894,gap)*.543;
+  a*=.133+.893*smoothstep(.27,.64,spout);
+  float slit=sn(vP.xz*.00258+vec2(.023*t,.017*t));
+  float beam=sn(vP.xz*.00814+vec2(.037*t,.031*t)+.148*slit);
+  float shaft=sn(vP.xz*.02983+vec2(.046*t,.051*t));
+  float sun=smoothstep(.089,.382,y)*smoothstep(.039,.891,slit*.52+.51*beam+.33*shaft);
+  a+=vec3(.88,.532,.107)*sun*sun*uApproachFlash*.069;
+  gl_FragColor=vec4(a,fade);
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071614">
+  <meta name="description" content="落云宗上空，随慕沛灵御毯而行，亲历结婴天象。">
+  <link rel="icon" href="data:,">
+  <title>韩立结婴 · 慕沛灵视角</title>
+  <link rel="stylesheet" href="./src/ui/stage.css">
+</head>
+<body>
+  <main>
+    <canvas id="world" aria-label="慕沛灵视角下的落云宗与结婴天象" tabindex="-1"></canvas>
+    <section id="title" aria-labelledby="name" hidden>
+      <div class="folio"><span>凡人修仙传</span><i></i>第一百五十六集</div>
+      <div class="intro">
+        <div class="view"><span></span>慕沛灵视角</div>
+        <h1 id="name">韩立结婴</h1>
+        <div class="place"><span class="seal" aria-hidden="true">落云</span>重返天南&emsp;·&emsp;落云宗</div>
+        <button id="enter" type="button" aria-label="进入场景">
+          <span>进入</span>
+          <svg width="40" height="16" viewBox="0 0 40 16" fill="none" aria-hidden="true">
+            <path d="M1 8H37 M29 3L37 8L29 13" stroke="currentColor" stroke-width="1.1"/>
+          </svg>
+        </button>
+      </div>
+      <div class="guide">
+        <span><b>鼠标</b>环顾</span><span><b>W A S D</b>落地行走</span>
+        <span><b>1 – 5</b>切换视角</span><span><b>空格</b>暂停</span>
+        <span><b>Esc</b>释放鼠标</span>
+      </div>
+    </section>
+    <div id="loading" role="status"><i></i>云海初开</div>
+    <footer id="hud" aria-label="播放控制" hidden>
+      <div class="belt">
+        <div class="chapter" aria-live="polite">
+          <span class="chapter-id"></span><span class="chapter-name"></span>
+        </div>
+        <output class="counter"><span class="elapsed"></span><i>/</i><span class="total"></span></output>
+        <div class="commands">
+          <button type="button" id="pause" aria-keyshortcuts="Space"></button>
+          <button type="button" id="rate" aria-label="播放速度" aria-keyshortcuts="[ ]"></button>
+          <button type="button" id="mute" aria-label="静音" aria-keyshortcuts="M"></button>
+          <button type="button" id="music" aria-label="配乐和歌曲" aria-keyshortcuts="B"></button>
+          <button type="button" id="cc" aria-label="开关字幕" aria-keyshortcuts="T"><span>字</span></button>
+          <button type="button" id="quality" aria-label="切换画质" aria-keyshortcuts="Q"><i aria-hidden="true"></i><span></span></button>
+          <button type="button" id="help" title="操作说明  ·  ?" aria-label="操作说明" aria-haspopup="dialog" aria-keyshortcuts="?"></button>
+        </div>
+        <div class="cameras" aria-label="视角">
+          <button type="button" id="camera-select" aria-haspopup="true" aria-expanded="false" title="切换视角"></button>
+          <div id="choices" hidden></div>
+        </div>
+      </div>
+      <div class="scrubber">
+        <div class="track"><div class="tick-marks"></div><div class="played"></div><i></i></div>
+        <input type="range" id="seek" step="any" min="0" value="0" aria-label="场景时间轴">
+        <output id="preview" hidden></output>
+      </div>
+    </footer>
+    <div id="hint" role="status"></div>
+    <div id="epigraph" aria-live="polite" aria-atomic="true"></div>
+    <div id="subtitle" aria-live="polite" lang="zh-Hans"></div>
+    <dialog id="keys" aria-labelledby="keys-title">
+      <button id="close-keys" type="button" aria-label="关闭"></button>
+      <h2 id="keys-title">操作说明</h2>
+      <div class="instructions">
+        <div><kbd>鼠标</kbd>环顾，或按住画布拖动</div>
+        <div><kbd>Esc</kbd>释放鼠标，拖动时间轴</div>
+        <div><kbd>W A S D</kbd>落地后接管行走</div>
+        <div><kbd>1–5</kbd>主观、环绕、近景、远景、导演</div>
+        <div><kbd>滚轮</kbd>调节环绕距离</div>
+        <div><kbd>F</kbd>视线回正</div>
+        <div><kbd>空格</kbd>暂停或继续</div>
+        <div><kbd>[ &ensp; ]</kbd>减速或加速</div>
+        <div><kbd>T</kbd>开关字幕</div>
+        <div><kbd>M</kbd>全部静音或恢复</div>
+        <div><kbd>B</kbd>开关配乐和歌曲</div>
+        <div><kbd>Q</kbd>切换高、中、低画质</div>
+        <div><kbd>H</kbd>隐藏或显示界面</div>
+        <div><kbd>R</kbd>从头播放</div>
+        <div><kbd>?</kbd>打开或关闭说明</div>
+      </div>
+      <div class="jump"></div>
+    </dialog>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

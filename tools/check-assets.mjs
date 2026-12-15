@@ -1,0 +1,51 @@
+// Check the project's Three.js contract, not just whether a GLB opens in a viewer.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+
+const read = file => readFileSync(new URL('../assets/models/' + file, import.meta.url))
+const specs = {
+  faxiang: ['_WEAVE _FORM _RELIEF _PROFILE _MOUTH _CARVE _FACETS', 'Spine Head PalmL PalmR CarpalR IndexL3 IndexR3'],
+  mupeiling: ['TEXCOORD_0 _PALETTE _DRAPE', 'Root Chest Head Jaw HairRoot HairTail CuffR BootL'],
+  mupeiling_arms: ['TEXCOORD_0 _TONES _DIGIT _SHELTER', 'Bracer Wrist Index1 Little3 Thumb3'],
+  crowd_m: ['TEXCOORD_0 _CAST _CLOAK'],
+  crowd_w: ['TEXCOORD_0 _CAST _CLOAK'],
+}
+for (const [name,[attributes,joints]] of Object.entries(specs)) {
+  const bytes = read(name + '.glb')
+  const check = (value,reason) => assert.ok(value,name + ' · ' + reason)
+  const u32 = i => bytes.readUInt32LE(i)
+  check(u32(0)===0x46546c67 && u32(4)===2 && u32(8)===bytes.length,'GLB 2.0 header')
+  const end = 20 + u32(12)
+  check(u32(16)===0x4e4f534a && u32(end+4)===0x004e4942 && end+8+u32(end)===bytes.length,'JSON + BIN chunks')
+  const doc = JSON.parse(bytes.subarray(20,end))
+  check(doc.buffers.length===1 && doc.buffers[0].byteLength<=u32(end),'binary data')
+  for (const ref of [...doc.buffers,...doc.images??[]]) check(!ref.uri || ref.uri.startsWith('data:'),'external dependency')
+  for (const v of doc.bufferViews) check((v.byteOffset??0)+v.byteLength<=doc.buffers[0].byteLength,'bufferView range')
+  let triangles = 0
+  const primitives = doc.meshes.flatMap(mesh=>mesh.primitives)
+  check(primitives.length,'no geometry')
+  const required = ['POSITION','NORMAL',...attributes.split(' ')]
+  if (joints) required.push('JOINTS_0','WEIGHTS_0')
+  for (const [id,p] of primitives.entries()) {
+    check((p.mode??4)===4 && doc.accessors[p.indices]?.count%3===0,'indexed triangles')
+    triangles += doc.accessors[p.indices].count/3
+    const count = doc.accessors[p.attributes.POSITION]?.count
+    check(count>0,'no vertices')
+    const keys = name==='mupeiling' && id===0 ? [...required,'_REGISTER'] : required
+    for (const key of keys) check(doc.accessors[p.attributes[key]]?.count===count,'primitive '+id+' · '+key)
+  }
+  const bones = new Map(doc.skins?.[0]?.joints.map(i=>[doc.nodes[i].name,doc.nodes[i]]))
+  if (joints) for (const bone of joints.split(' ')) check(bones.has(bone),bone)
+  if (name==='faxiang') {
+    check(doc.animations?.[0]?.channels.length,'missing animation')
+    const wrist = bones.get('CarpalR').extras
+    check(wrist?.guide?.length===4 && wrist.length>0,'CarpalR.extras')
+    for (let i=1;i<=11;i++) check(Number.isFinite(bones.get('BendR'+i)?.extras?.axial),'BendR'+i+'.extras.axial')
+  }
+  console.log(name.padEnd(16),triangles,'triangles ·',bones.size,'joints')
+}
+for (const file of ['jade-contact.png','mu-expression.png']) {
+  const data = read(file)
+  assert.equal(data.subarray(0,8).toString('hex'),'89504e470d0a1a0a',file)
+  console.log(file,data.readUInt32BE(16)+' × '+data.readUInt32BE(20))
+}

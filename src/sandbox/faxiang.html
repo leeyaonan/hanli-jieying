@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071516">
+  <link rel="icon" href="data:,">
+  <title>法相天地 · 独立打样</title>
+  <link rel="stylesheet" href="./sandbox.css">
+</head>
+<body>
+  <canvas id="world" aria-label="山谷中的法相三维打样，拖动可环绕"></canvas>
+  <div id="loading">收 拢 云 气</div>
+  <div class="hud" hidden>
+    <header>
+      <div><span class="origin">落云宗</span><i></i><h1>法相天地</h1></div>
+      <div class="buttons">
+        <button id="mode" title="V 切换检视模式">能量体</button>
+        <button id="reset" title="R 回到原片机位">原机位</button>
+        <button id="tune" title="G 调整材质与镜头">调参</button>
+      </div>
+    </header>
+    <footer>
+      <div class="info"><div>
+        <span id="id"></span> <strong id="take"></strong>
+        <small id="source"></small></div>
+        <output id="clock"></output>
+      </div>
+      <div class="scrub"><button id="play" aria-label="播放" title="空格 播放或暂停"></button>
+        <div class="rail"><input type="range" min="0" max="53.92" step="0.01" value="10.44" aria-label="法相时间"><div id="marks"></div></div>
+      </div>
+      <div class="meta"><span>拖动环绕　 滚轮变焦　 H 隐藏　 V 检视</span><span>独立打样　 /　 53.92 秒</span></div>
+    </footer>
+  </div>
+  <section id="panel" hidden><div class="panel-tools"><button id="save">导出参数</button><button id="defaults">还原定稿</button><button id="close">收起</button></div></section>
+  <script type="module" src="./sandbox.js"></script>
+</body>
+</html>

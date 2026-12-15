@@ -1,0 +1,30 @@
+{
+  "body": {
+    "core": "#053039", "flesh": "#0f503c", "depth": "#0b3046",
+    "edge": "#6affd8", "hair": "#75fbd5", "gilt": "#ffbd4c", "eye": "#04d9fc",
+    "opacity": 0.742, "skinOpacity": 0.984, "hairLight": 0.82, "giltLight": 1.086,
+    "fresnel": 1.41, "fresnelPower": 4.24, "formLight": 0.775, "scattering": 0.072,
+    "flow": 0.17, "flowScale": 3.1, "flowSpeed": 0.126, "dust": 0.562,
+    "hemLow": -0.22, "hemHigh": 0.38, "breathe": 0.058, "eyeLight": 1.07,
+    "faceShade": 1.14, "browLight": 1.43, "faceDust": 0.089,
+    "filigree": 0.41, "hairContrast": 0.987, "crossLight": 1.36, "falloff": 0.67, "scatterDust": 0.875
+  },
+  "corona": {
+    "rim": "#76f8ec", "heart": "#81fff2", "sun": "#ffb75e",
+    "radius": 0.826, "offset": 0.565, "height": 1.628, "strength": 0.93,
+    "width": 0.021, "aura": 0.32, "rays": 0.355, "spectrum": 0.41, "heat": 1.14
+  },
+  "emanation": {
+    "spark": "#aefff5", "streak": "#24ccc4", "highlight": "#fffbcf",
+    "amount": 0.762, "size": 0.985, "drift": 0.11, "mist": 0.28,
+    "ribbons": 0.66, "surge": 0.83, "release": 0.893, "cloudLight": 0.91, "evaporation": 1.26, "cluster": 0.7
+  },
+  "atmosphere": {
+    "shadow": "#0c1b24", "fire": "#ffd590", "haze": "#759296", "aerial": 0.74,
+    "foreground": 0.503, "sea": 0.91, "sun": 0.77, "rifts": 1.18, "rays": 0.672
+  },
+  "lens": {
+    "bloom": 0.233, "spread": 0.49, "threshold": 0.77, "exposure": 0.98,
+    "grain": 0.024, "vignette": 0.28, "shake": 0.90, "shafts": 0.102
+  }
+}

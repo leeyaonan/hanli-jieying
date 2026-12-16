@@ -6,7 +6,8 @@ import {MeshoptDecoder} from 'meshoptimizer'
 import {readGlb} from './pack-model.mjs'
 
 const root = new URL('../dist/', import.meta.url)
-const assets = readdirSync(new URL('assets/',root)).filter(f=>f.endsWith('.glb'))
+const files = readdirSync(new URL('assets/',root))
+const assets = files.filter(f=>f.endsWith('.glb'))
 const extension = 'EXT_meshopt_compression'
 function hints(page) {
   const url = new URL(page,root)
@@ -45,8 +46,22 @@ await MeshoptDecoder.ready
 assert.equal(assets.length,5)
 assert.deepEqual(hints('index.html').sort(),assets.sort())
 assert.deepEqual(hints('src/sandbox/faxiang.html'),assets.filter(f=>f.startsWith('faxiang-')))
-const scripts = readdirSync(new URL('assets/',root)).filter(f=>f.endsWith('.js'))
-  .map(f=>readFileSync(new URL('assets/'+f,root),'utf8'))
+// An audio-free build can still play synthesized music. Check the actual
+// entry script so stale recordings left in the output cannot mask a problem.
+const html = readFileSync(new URL('index.html',root),'utf8')
+const entry = files.find(f=>f.startsWith('main-') && f.endsWith('.js') && html.includes('assets/'+f+'"'))
+assert(entry,'Missing production entry script')
+const main = readFileSync(new URL('assets/'+entry,root),'utf8')
+for (const name of ['dialogue','music','ascent','afterword']) {
+  const file = files.find(f=>f.startsWith(name+'-') && f.endsWith('.ogg') && main.includes(f))
+  assert(file,'Missing or unreferenced audio: '+name)
+  const original = readFileSync(new URL('../assets/audio/'+name+'.ogg',import.meta.url))
+  assert.equal(original.toString('ascii',0,4),'OggS','Invalid Ogg header: '+name)
+  assert(readFileSync(new URL('assets/'+file,root)).equals(original),'Changed audio: '+name)
+  console.log(name.padEnd(16),file,original.length,'bytes')
+}
+const scripts = files.filter(f=>f.endsWith('.js'))
+  .map(f=>f===entry ? main : readFileSync(new URL('assets/'+f,root),'utf8'))
 for (const name of ['mu-expression.png','jade-contact.png']) {
   const png = readFileSync(new URL('../assets/models/'+name,import.meta.url))
   assert(scripts.some(js=>js.includes('data:image/png;base64,'+png.toString('base64'))),

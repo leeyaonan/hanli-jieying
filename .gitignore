@@ -14,6 +14,10 @@ dist/
 *.wav
 *.mp3
 *.ogg
+!/assets/audio/dialogue.ogg
+!/assets/audio/music.ogg
+!/assets/audio/ascent.ogg
+!/assets/audio/afterword.ogg
 *.m4a
 *.blend*
 __pycache__/

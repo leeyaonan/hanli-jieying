@@ -27,3 +27,4 @@ __pycache__/
 /assets/editable/
 /assets/calligraphy/*
 !/assets/calligraphy/README.md
+!/assets/calligraphy/0[1-7].png

@@ -60,6 +60,19 @@ for (const name of ['dialogue','music','ascent','afterword']) {
   assert(readFileSync(new URL('assets/'+file,root)).equals(original),'Changed audio: '+name)
   console.log(name.padEnd(16),file,original.length,'bytes')
 }
+// A missing plate silently switches the player to a local font. Check the
+// glob keys and the referenced files, even when a stale PNG exists in dist.
+const {pages} = JSON.parse(readFileSync(new URL('../src/data/afterword.json',import.meta.url),'utf8'))
+for (const i of pages.keys()) {
+  const name = String(i+1).padStart(2,'0')
+  const path = 'assets/calligraphy/'+name+'.png'
+  const file = files.find(f=>f.startsWith(name+'-') && f.endsWith('.png') && main.includes(f))
+  assert(file && main.includes(path),'Missing or unreferenced calligraphy: '+path)
+  const original = readFileSync(new URL('../'+path,import.meta.url))
+  assert.equal(original.subarray(0,8).toString('hex'),'89504e470d0a1a0a','Invalid PNG: '+path)
+  assert(readFileSync(new URL('assets/'+file,root)).equals(original),'Changed calligraphy: '+path)
+}
+console.log('OK ·',pages.length,'calligraphy images referenced and unchanged')
 const scripts = files.filter(f=>f.endsWith('.js'))
   .map(f=>f===entry ? main : readFileSync(new URL('assets/'+f,root),'utf8'))
 for (const name of ['mu-expression.png','jade-contact.png']) {

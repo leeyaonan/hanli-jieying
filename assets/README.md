@@ -1,6 +1,6 @@
 # 素材与模型编辑
 
-[回到项目](../README.md) · [原声音轨与替换方法](audio/README.md) · [自制题字](calligraphy/README.md) · [提交修改](../CONTRIBUTING.md)
+[回到项目](../README.md) · [原声音轨与替换方法](audio/README.md) · [片尾题字与替换方法](calligraphy/README.md) · [提交修改](../CONTRIBUTING.md)
 
 ![慕沛灵乘毯穿过云海，环绕机位](../docs/images/ride.jpg)
 
@@ -60,4 +60,4 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1 -
 
 ## 使用范围
 
-项目为非官方同人练习。代码许可见 [LICENSE](../LICENSE)。模型、纹理、角色设定、音频、字幕和示例画面不在代码许可范围内。请尊重原作与各素材权利人，独立再分发或用于其他作品前请自行确认授权。欢迎提交你有权分享的替换素材并注明来源。
+项目为非官方同人练习。代码许可见 [LICENSE](../LICENSE)。模型、纹理、角色设定、音频、字幕、题字和示例画面不在代码许可范围内。请尊重原作与各素材权利人，独立再分发或用于其他作品前请自行确认授权。欢迎提交你有权分享的替换素材并注明来源。

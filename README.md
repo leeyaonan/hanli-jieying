@@ -21,7 +21,7 @@ npm run dev -- --port 5173 --strictPort
 
 打开 [主场景](http://127.0.0.1:5173/)，等待资源加载，点击「进入」或按回车。想先看高潮，可以[从结印前开始](http://127.0.0.1:5173/?t=206.9)。本页的本机链接需先启动开发服务。
 
-> **声音与题字**　点击「进入」后可听到角色对白、正片配乐、冲天光波音效和片尾歌曲。试试[从 00:26 开始](http://127.0.0.1:5173/?t=26)，按 `B` 关闭配乐，单独听对白和环境声。片尾题字由浏览器绘制。仓库不含视频源文件和原片题字截图。替换素材时请看[音轨时间表](assets/audio/README.md)和[七幅题字的制作方法](assets/calligraphy/README.md)。
+> **声音与题字**　点击「进入」后可听到角色对白、正片配乐、冲天光波音效和片尾歌曲。试试[从 00:26 开始](http://127.0.0.1:5173/?t=26)，按 `B` 关闭配乐，单独听对白和环境声。片尾用七张 PNG 保留原笔迹，最后一幅沿笔画化为光点。仓库不含视频源文件。替换素材时请看[音轨时间表](assets/audio/README.md)和[片尾题字说明](assets/calligraphy/README.md)。
 
 ## 画面与时间点
 
@@ -77,7 +77,7 @@ npm run dev -- --port 5173 --strictPort
 |千峰、观礼台、弟子位置|[山体](src/scene/terrain.js) · [观礼台](src/scene/court/) · [群像](src/characters/gathering.js)|
 |冲天光柱、灵潮、长啸收势|[光柱](src/effects/column.js) · [灵潮](src/effects/fusion.js) · [收势](src/characters/recovery.js)|
 |机位与节奏|[第一人称与环绕](src/camera/eyes.js) · [导演镜头](src/camera/director.js) · [剪辑表](src/data/timeline.json)|
-|配乐、字幕与片尾|[四条音轨](assets/audio/) · [声音同步](src/sound/dialogue.js) · [台词](src/data/dialogue.json) · [七幅题字](src/data/afterword.json) · [消散](src/effects/afterword.js)|
+|配乐、字幕与片尾|[四条音轨](assets/audio/) · [声音同步](src/sound/dialogue.js) · [台词](src/data/dialogue.json) · [七幅题字](assets/calligraphy/) · [时间与排版](src/data/afterword.json) · [消散](src/effects/afterword.js)|
 
 剪辑表把五章分为 81 段。改变节奏可以先调 `shots[].duration` 或 `stages[].rate`。`from` 和 `to` 使用连续的 25 帧时间轴，`source` 只用于记录参考帧。改动后检查[播放与声音映射](src/timeline/score.js)，尤其是对白、光波和尾声交接处。
 
@@ -94,7 +94,7 @@ npm run preview -- --port 4173 --strictPort
 
 打开[本地预览](http://127.0.0.1:4173/)，试着从开场直接拖到 **03:30**。五个模型会并行加载，等模型解码和场景预热完成才显示「进入」，跳转时无需补载。单独打开[法相调参页](http://127.0.0.1:4173/src/sandbox/faxiang.html)只加载法相。
 
-构建时 Vite 会把四条音轨的地址写入入口脚本。`npm run check:dist` 会核对入口引用和音频内容。发布时请一并更新 `dist/` 中的页面、脚本和资源。
+构建时 Vite 会把四条音轨和七张题字图的地址写入入口脚本。`npm run check:dist` 会核对入口引用，逐个比对文件内容。发布时请一并更新 `dist/` 中的页面、脚本和资源。
 
 [构建工具](tools/pack-model.mjs) 会对模型做无损压缩。五个 GLB 合计从 **26.87 MiB 降至 14.90 MiB**，保留顶点精度、索引顺序、骨骼和纹理。`npm run check:dist` 会解码构建产物，逐块对照原件，并核对两个页面的预加载清单。修改模型时请使用 [assets/models/](assets/models/) 里的原件。
 
@@ -114,4 +114,4 @@ npm run preview -- --port 4173 --strictPort
 
 致敬《凡人修仙传》原作及动画制作团队。本项目由爱好者独立制作，与官方无隶属关系。感谢 Three.js、Vite、lil-gui、Meshoptimizer 和 Blender 等开源工具。
 
-仓库中的原创程序代码和工具采用 [MIT 许可](LICENSE)。角色、故事、模型、贴图、音频、字幕和示例画面不随代码授予 MIT 许可。关于素材来源及使用范围，请阅读[素材说明](assets/README.md)。
+仓库中的原创程序代码和工具采用 [MIT 许可](LICENSE)。角色、故事、模型、贴图、音频、字幕、题字和示例画面不随代码授予 MIT 许可。关于素材来源及使用范围，请阅读[素材说明](assets/README.md)。

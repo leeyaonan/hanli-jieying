@@ -64,6 +64,15 @@ void main(){
   int strand=gl_InstanceID-40*arm;
   float split=strand<18?0.:strand<30?1.:2.;
   float lane=float(strand-(strand<18?0:strand<30?18:30));
+  // Retire whole filaments in a stable order. The two centre lines of
+  // each limb stay together while its outer vapour peels away.
+  float offset=lane<2.?.21:.52*aVary.y;
+  float weight=smoothstep(offset,offset+.48,uBranchMix);
+  if(weight<=0.){
+    gl_Position=vec4(0.,0.,2.,1.);
+    vEnergy=0.;vColour=vec3(0.);vStream=vec4(0.);
+    return;
+  }
   float id=float(arm);
   float start=split<.5?0.:split<1.5?.235+.104*hash(id+11.):.45+.075*hash(id+63.);
   float s=position.x;
@@ -97,7 +106,7 @@ void main(){
   vColour=mix(hue,mix(vec3(.024,1.346,.857),vec3(.311,1.49,.263),aRand.y),spine);
   vec3 vapour=mix(vec3(.009,.74,.434),vec3(.006,1.23,.264),aVary.y);
   vColour=mix(vColour,vapour,haze*.87);
-  float energy=smoothstep(.033,.78,uCrown)*uBranchMix*(1.-.821*uKnot);
+  float energy=smoothstep(.033,.78,uCrown)*weight*(1.-.821*uKnot);
   energy*=smoothstep(54.,301.,length(sight))*facing*(.26+.74*taper);
   energy*=smoothstep(.004,.14,s)*(1.-smoothstep(.68,.996,s));
   energy*=mix(1.,.57,step(.5,split))*(arm<4?1.:.574);

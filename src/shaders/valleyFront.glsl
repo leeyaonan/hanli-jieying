@@ -32,7 +32,11 @@ uniform float uCliffGain;
 float frontLight(vec3 world){
   if(uValleyFront.z*uCliffGain<=0.)return 0.;
   float h=abs(world.y-uValleyFront.w);
-  float x=frontDistance(world.xz)/uValleyFront.y;
+  if(world.y<=34.||h>=499.)return 0.;
+  float r=length(world.xz);
+  // Beyond nine widths the irradiance is below 3e-7, even on the crest.
+  if(abs(r-uValleyFront.x)>9.*uValleyFront.y+.018*uValleyFront.x)return 0.;
+  float x=(r-frontRadius(world.xz/max(.1,r)))/uValleyFront.y;
   float pulse=exp(-abs(x)*1.69);
   float height=smoothstep(34.,197.,world.y)*(1.-smoothstep(126.,499.,h));
   return pulse*height*uValleyFront.z*uCliffGain;

@@ -39,7 +39,7 @@ export function cloudLayer(scene,s,atlas,points,layer){
   const material=new T.ShaderMaterial({
     uniforms:{...s,atlas:U(atlas.texture),layer:U(layer)},
     depthWrite:false,transparent:true,side:T.DoubleSide,forceSinglePass:true,
-    vertexShader:`
+    vertexShader:front+`
       attribute vec4 source, varyingSize;
       uniform float uClock, uWind, uWeather, layer, uAirForeground,uAirSea;
       uniform vec3 uHero;
@@ -66,10 +66,13 @@ export function cloudLayer(scene,s,atlas,points,layer){
         vec2 q=position.xy*vec2(source.w,vertically);
         q=mat2(cosR,sinR,-sinR,cosR)*q;
         vec3 world=anchor+right*q.x+up*q.y;
-        vBank=vec4(world,1./max(97.,vertically));
+        // Every corner of the rotated quad lies within this half-diagonal.
+        float center=length(anchor.xz);
+        float margin=abs(center-uValleyFront.x)-.5*length(vec2(source.w,vertically));
+        bool swept=uValleyFront.z*uWakeGain>0.&&margin<=4.8*uValleyFront.y;
+        vBank=vec4(world,swept?1./max(97.,vertically):0.);
         vUv=vec2(mix(uv.x,1.-uv.x,step(0.,varyingSize.w)),uv.y);
         vTile=vec2(mod(varyingSize.y,4.),floor(varyingSize.y/4.));
-        float center=length(anchor.xz);
         vAir=vec4(varyingSize.z,exp(-.00174*center),smoothstep(400.,6500.,dst),seed);
         float soft=smoothstep(.149,.46,dst/source.w);
         float entry=1.-smoothstep(7000.,11500.,dst);
@@ -90,7 +93,7 @@ export function cloudLayer(scene,s,atlas,points,layer){
         vec2 flow=texture2D(uSalt,(vUv*6.14+vec2(.17,.067)*uClock+vAir.ww)/256.).rg-.5;
         p+=flow*.013;
         vec2 wake=vec2(0.);
-        if(uValleyFront.z*uWakeGain>0.){
+        if(vBank.w>0.){
           wake=frontWake(vBank.xyz);
           float reach=smoothstep(.0,.18,min(p.y,1.-p.y));
           float dy=(wake.x*(54.+flow.y*26.)-32.*wake.y)*vBank.w;

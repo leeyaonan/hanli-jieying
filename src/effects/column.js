@@ -43,7 +43,7 @@ export function pillar({scene,s}){
     const mix=u.uBranchMix.value=phase*s.uForkGain.value
     motes.visible=e.crown>.0001
     branches.visible=motes.visible&&mix<1
-    boughs.visible=motes.visible&&mix>0
+    boughs.visible=e.crown>.033&&mix>0
     glow(at.set(0,e.axis,0),0x86ffff,e.ascending*.331*(1.-.657*e.outwash),811,.431,1.18)
     halo(at.set(0,1096,0),0x5effc7,e.crown*(.128-.079*e.blossom)*(1.-.63*phase),1874,.02)
   }

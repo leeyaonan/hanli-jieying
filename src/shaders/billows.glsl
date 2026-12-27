@@ -23,6 +23,9 @@ void main(){
   float t=11.+10.*hash;
   float alpha=0., lit=0., depth=0.;
   float dt=14.-uHigh*5.;
+  // Both bounds are uniform for the whole march, including the lee.
+  float inner=max(0.,uValleyFront.x-4.8*uValleyFront.y);
+  float outer=uValleyFront.x+2.6*uValleyFront.y;
   for(int i=0;i<46;i++){
     if(t>=stopAt)break;
     float ds=min(dt,stopAt-t);
@@ -35,11 +38,14 @@ void main(){
     vec2 wake=vec2(0.);
     if(uValleyFront.z*uWakeGain>0.){
       vec3 world=uOrigin+at*ray;
-      wake=frontWake(world);
-      float lift=76.*wake.x-43.*wake.y;
-      h-=lift;
-      p.y-=lift*.00128;
-      p.xz-=world.xz*(.000681*(49.*wake.x+29.*wake.y)/max(1.,length(world.xz)));
+      float r2=dot(world.xz,world.xz);
+      if(r2>=inner*inner&&r2<=outer*outer){
+        wake=frontWake(world);
+        float lift=76.*wake.x-43.*wake.y;
+        h-=lift;
+        p.y-=lift*.00128;
+        p.xz-=world.xz*(.000681*(49.*wake.x+29.*wake.y)/max(1.,sqrt(r2)));
+      }
     }
     vec4 a=texture(uField,p);
     vec4 b=texture(uField,p.yzx*3.125+vec3(.063,uFlowTime*.00183,.072));

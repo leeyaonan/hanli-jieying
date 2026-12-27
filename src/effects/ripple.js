@@ -52,11 +52,11 @@ void main(){
     vec3 p=vLocal;
     float t=.468*uClock;
     float h=p.y;
+    float co=abs(vCos);
+    if(h<=-.377||h>=.783||co<=.034)discard;
     float m=f3(p*7.51+vec3(.71*t,.17*t,-.32*t));
-    float cloud=f3(p*22.+m*2.47-.33*t);
     // A few separated skirts of light. Cut through both the grazing lip
     // and the interior, leaving open sky at the crown and between banks.
-    float co=abs(vCos);
     float drift=.26*(uClock-94.);
     float knot=noise3(p*3.19+vec3(.31*drift,-.46*drift,.19*drift));
     float reach=.5+.5*sin(dot(p,vec3(6.1,3.9,-3.6))+drift+.82*m);
@@ -65,6 +65,8 @@ void main(){
     gap*=1.-smoothstep(.561,.783,h);
     // Through a gap the far skirt is much fainter than the near one.
     gap*=.43+.57*smoothstep(-.11,.09,vCos);
+    if(gap<=0.||m<=.16)discard;
+    float cloud=f3(p*22.+m*2.47-.33*t);
     float lip=pow(sat(1.-co),3.1)*smoothstep(.027,.27,co);
     float crest=h+.154*(m-.48)+.198*(knot-.51)-.12;
     float rip=sd(crest,.022)+sd(crest+.296*(cloud-.51)-.163,.058);
@@ -82,6 +84,8 @@ void main(){
     vec3 toEye=cameraPosition-vLocal;
     float remote=smoothstep(-.54,.47,dot(-radial,normalize(cameraPosition.xz+vec2(.001))));
     float d=frontDistance(vLocal.xz)/max(.1,uExpansion);
+    float pixel=min(.118,.48*fwidth(d));
+    if(d>=.067||r<=.132||dot(toEye,toEye)<=7569.)discard;
     float s=f2(vLocal.xz*.009+vec2(.471*t,.184*t));
     float k=sn(radial*43.+vec2(r*1.113+t*.883,t*.706));
     float breakup=f2(vLocal.xz*.00436+vec2(.19*t,1.56*s));
@@ -98,7 +102,6 @@ void main(){
     float width=.00371*uRimWidth*(.53+1.22*k)*(1.+.69*low);
     // Filter the lip on far slopes. A folded strip seen edge-on must not
     // turn into isolated, single-pixel flashes as the camera rises.
-    float pixel=min(.118,.48*fwidth(d));
     float rim=sd(crest,width+pixel)*width/(width+pixel)+.19*sd(crest,.021*uRimWidth);
     float trail=(1.-smoothstep(-.21,.019,d))*smoothstep(.151,.726,r);
     float mist=smoothstep(.254,.831,breakup+.186*(w-.5));

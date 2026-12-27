@@ -119,6 +119,16 @@ vec3 colour(vec4 r,vec4 b){
   #endif
 }
 void main(){
+  #if STYLE == 0 && !defined(MOTES)
+    // Drop dormant strips before the three expensive curve evaluations.
+    float offset=.52*aVary.y;
+    float legacy=smoothstep(offset,offset+.48,1.-uBranchMix);
+    if(legacy<=0.){
+      gl_Position=vec4(0.,0.,2.,1.);
+      vFire=0.;vHue=vec3(0.);vStrip=vec4(0.);
+      return;
+    }
+  #endif
   #ifdef MOTES
     float age=fract(position.y+uClock*(.074+.031*position.z));
     float t=age;
@@ -205,7 +215,7 @@ void main(){
     vHue*=mix(vec3(1.),vec3(.741,.961,1.29),cool);
   #endif
   #if STYLE == 0 && !defined(MOTES)
-    light*=1.-uBranchMix;
+    light*=legacy;
   #endif
   vFire=light*energy*edge;
 }

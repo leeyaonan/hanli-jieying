@@ -1,8 +1,11 @@
 import {lightsFor,sheet,strips,poolOfLight} from './light.js'
-import {V} from '../scene/math.js'
+import {V,smooth} from '../scene/math.js'
 import roots from '../shaders/runoff.vert.glsl?raw'
 import radiance from '../shaders/runoff.frag.glsl?raw'
+import front from '../shaders/valleyFront.glsl?raw'
 const swell=`
+${front}
+uniform float uRimGain;
 uniform float uExpansion,uCurvature,uClock,uAxis;
 varying vec3 vLocal;
 varying float vCos;
@@ -17,13 +20,18 @@ void main(){
     p.y+=uAxis+43.;
     vLocal=normal;
   #else
-    float u=uv.y;
-    float S=.092+u*.997;
+    // Spend more rings near the lip, retaining a broad, broken wake inside.
+    float v=uv.y-.682;
+    float sk=v*(.34+1.26*abs(v));
     float theta=sn(unit*9.4+.43*uClock)-.5;
-    vec2 xz=unit*S*uExpansion;
+    float S=.865+sk;
+    vec2 xz=unit*(frontRadius(unit)+sk*uExpansion);
     float raise=sin(6.3*S-.31*uClock+.38*theta)*.059*uExpansion;
     float y=uAxis+74.+raise+uExpansion*.039*theta;
-    y+=.063*uExpansion*(1.-smoothstep(.19,.64,u));
+    y+=.063*uExpansion*(1.-smoothstep(.19,.64,uv.y));
+    float ridge=1.-smoothstep(.0,.114,abs(sk+.02));
+    float curl=sn(unit*18.3+vec2(-.41,.26)*uClock);
+    y+=uRimGain*uValleyFront.y*ridge*(.04+.586*curl*curl);
     vec3 p=vec3(xz.x,y,xz.y);
     vec3 normal=vec3(0.,1.,0.);
     vLocal=p;
@@ -32,6 +40,8 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`
 const edge=`
+${front}
+uniform float uRimGain,uRimWidth;
 uniform float uAureole,uCathedral,uClock,uExpansion;
 varying vec3 vLocal;
 varying float vCos;
@@ -54,27 +64,45 @@ void main(){
   #else
     float t=uClock-83.1,r=length(vLocal.xz)/max(.1,uExpansion);
     vec2 radial=normalize(vLocal.xz);
-    float theta=sn(radial*9.4+.43*uClock)-.5;
-    float k=sn(radial*43.+vec2(r*1.113+t*.883,t*.706));
-    float s=f2(vLocal.xz*.009+vec2(.471*t,.184*t));
-    // A narrow moving front and a broken trail of scattered light.
-    // Light from the far side is seen through the wave, the near side
-    // scatters into the cloud below the viewer.
     vec3 toEye=cameraPosition-vLocal;
-    float remote=smoothstep(-.29,.37,dot(-radial,normalize(cameraPosition.xz+vec2(.001))));
+    float remote=smoothstep(-.54,.47,dot(-radial,normalize(cameraPosition.xz+vec2(.001))));
+    float d=frontDistance(vLocal.xz)/max(.1,uExpansion);
+    float s=f2(vLocal.xz*.009+vec2(.471*t,.184*t));
+    float k=sn(radial*43.+vec2(r*1.113+t*.883,t*.706));
     float breakup=f2(vLocal.xz*.00436+vec2(.19*t,1.56*s));
     float w=sn(vLocal.xz*.023-.347*t);
-    float d=r-.865+.005*theta+.014*(s-.48);
-    float rim=sd(d,.00371)+.204*sd(d,.019);
-    float trail=(1.-smoothstep(-.26,.0072,d))*smoothstep(.128,.725,r);
-    float falls=sd(d,.091)*(.121+.371*k*k);
-    float mist=smoothstep(.314,.791,breakup+.176*(w-.5));
-    float soft=trail*(.011+.284*mist+.074*k*k);
-    float mask=(1.-smoothstep(.013,.052,d))*smoothstep(.127,.227,r);
-    mask*=smoothstep(67.,479.,length(toEye))*smoothstep(.012,.143,abs(vCos));
-    float crest=(.038+.983*remote)*(.44+.39*s+.33*k);
-    float alpha=uAureole*mask*((rim*1.3+falls*.879)*crest+soft);
-    vec3 color=mix(vec3(.043,.621,.294),vec3(.37,1.14,.882),.74*s+.26*breakup);
+    // Turbulent filaments stretch inward. Vary the number of bright
+    // striations, rather than extruding an unbroken white circumference.
+    float strand=sn(radial*68.+vec2(2.4*(s-.5)-3.1*d,.27*t-6.6*d+1.37*w));
+    float eddy=smoothstep(.16,.83,.67*breakup+.33*k);
+    float crest=d+.019*(s-.48)+.005*(strand-.55);
+    // An oblique view compresses the radial band. Preserve the brightness
+    // of the thick front without drawing it over foreground rock.
+    float low=(1.-smoothstep(.09,.34,abs(vCos)))*(1.-.83*remote);
+    low*=1.-smoothstep(86.53,88.71,uClock);
+    float width=.00371*uRimWidth*(.53+1.22*k)*(1.+.69*low);
+    // Filter the lip on far slopes. A folded strip seen edge-on must not
+    // turn into isolated, single-pixel flashes as the camera rises.
+    float pixel=min(.118,.48*fwidth(d));
+    float rim=sd(crest,width+pixel)*width/(width+pixel)+.19*sd(crest,.021*uRimWidth);
+    float trail=(1.-smoothstep(-.21,.019,d))*smoothstep(.151,.726,r);
+    float mist=smoothstep(.254,.831,breakup+.186*(w-.5));
+    float rip=sd(crest+.024+.087*w,.011)*mist;
+    float soft=trail*(.021+.222*mist+.079*k*k);
+    float mask=(1.-smoothstep(.015,.067,d))*smoothstep(.132,.228,r);
+    mask*=smoothstep(87.,518.,length(toEye));
+    float scatter=.038+1.05*smoothstep(.264,.758,breakup+.36*(s-.46));
+    float grazing=smoothstep(.016,.17,abs(vCos));
+    float lip=(.76+.22*remote)*(.69+.31*grazing)*(.53+.77*k);
+    float foam=sd(crest+.019+.074*strand*strand,.014+.026*eddy);
+    float light=(rim*1.65+.31*rip)*lip*scatter;
+    light+=low*(rim*3.12+sd(crest,.023)*.64)*(.41+.71*scatter)*(.48+.84*k);
+    light+=foam*(.028+.436*eddy)*(.12+strand*strand+.55*k*k);
+    light+=sd(d,.084)*(.061+.62*s*s)*(.45+.73*mist)+soft;
+    float silhouette=1.-.87*smoothstep(.019,.081,pixel);
+    float disperse=1.-.74*smoothstep(87.24,89.51,uClock);
+    float alpha=uAureole*mask*uRimGain*light*silhouette*disperse;
+    vec3 color=mix(vec3(.005,.624,.311),vec3(.216,1.38,1.17),.52*s+.23*breakup+.18*rim);
   #endif
   gl_FragColor=vec4(color,alpha);
 }`
@@ -133,6 +161,9 @@ export function firstRipple({s,scene},broad){
   return p=>{
     const e=p.energy
     set(e)
+    const radius=.865*e.expansion
+    s.uValleyFront.value.set(radius,Math.min(86,29+.035*radius),
+      e.aureole*smooth(94,373,radius),e.axis+74+.059*e.expansion*Math.sin(6.3*.865-.31*p.t))
     over.visible=e.outwash>.001
     glare(ledge,0x62ffcc,e.outwash*.106,463,.092,1.693)
     ring.visible=e.aureole>.001

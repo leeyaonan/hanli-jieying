@@ -1,4 +1,5 @@
 import * as T from 'three'
+import front from '../shaders/valleyFront.glsl?raw'
 import plume from '../shaders/plume.glsl?raw'
 import {C, rng, tau} from './math.js'
 
@@ -115,12 +116,12 @@ export function forest(scene,s,places){
   const mat=new T.ShaderMaterial({
     uniforms:{...s,atlas:{value:atlas}},
     side:T.DoubleSide,
-    vertexShader:`
+    vertexShader:front+`
       uniform float uClock,uWind;
       attribute vec4 iRoot, iType;
       varying vec2 vUv;
       varying vec3 vTint, vRoot;
-      varying float vDist;
+      varying float vDist,vCatch;
       void main() {
         vec3 off=cameraPosition-iRoot.xyz;
         float dist=length(off);
@@ -133,6 +134,7 @@ export function forest(scene,s,places){
         vUv=(corner+vec2(mix(1.-uv.x,uv.x,step(0.,iType.w)),uv.y)*.998+.001)*.5;
         vTint=vec3(iType.y,uv.y,clamp(iRoot.w/34.,0.,1.));
         vDist=dist;vRoot=iRoot.xyz;
+        vCatch=frontLight(iRoot.xyz)*(.31+.69*uv.y);
         gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
       }`,
     fragmentShader:plume+`
@@ -140,7 +142,7 @@ export function forest(scene,s,places){
       uniform float uWeather,uAirAerial,uPointGlow,uSummitLight;
       uniform vec3 uValleyFire,uAirHaze,uFlashColor;
       uniform vec4 uCometLight;
-      varying vec2 vUv; varying vec3 vTint,vRoot; varying float vDist;
+      varying vec2 vUv; varying vec3 vTint,vRoot; varying float vDist,vCatch;
       void main(){
         vec4 tex=texture2D(atlas,vUv);
         if(tex.a<.35)discard;
@@ -167,7 +169,8 @@ export function forest(scene,s,places){
           float axial=length(vRoot.xz);
           float wave=uValleyFire.y*exp(-.0036*abs(axial-uValleyFire.x));
           float glow=uValleyFire.z*exp(-axial*.0014);
-          col+=(glow*.39+wave*.37)*mix(vec3(.043,1.,.513),uFlashColor,.39)*tex.g*(.7+.6*vTint.y);
+          col+=(glow*.39+wave*.24)*mix(vec3(.043,1.,.513),uFlashColor,.39)*tex.g*(.7+.6*vTint.y);
+          col+=vec3(.035,.684,.32)*vCatch*tex.g*tex.g*(.61+.71*vTint.y);
         }
         gl_FragColor=vec4(col,1.);
       }`

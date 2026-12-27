@@ -1,5 +1,6 @@
 import * as T from 'three'
 import noise from '../shaders/noise.glsl?raw'
+import front from '../shaders/valleyFront.glsl?raw'
 import plume from '../shaders/plume.glsl?raw'
 import {pavilions,waterfalls} from './pavilion.js'
 import { forest } from './pines.js'
@@ -18,7 +19,7 @@ export function granite(s) {
     shader.vertexShader='varying vec3 vCliff;varying float vSun;\n'+shader.vertexShader
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vCliff=position; vSun=smoothstep(-.1,.82,normal.y);`)
-    shader.fragmentShader=stoneShade+plume+noise+'\n'+shader.fragmentShader
+    shader.fragmentShader=stoneShade+front+plume+noise+'\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 rock=vCliff*vec3(.034,.014,.034);
         float boulder=f3(rock);
@@ -127,7 +128,12 @@ export function granite(s) {
           float wave=uValleyFire.y*exp(-.0036*abs(axial-uValleyFire.x));
           float glow=uValleyFire.z*exp(-axial*.00136);
           float ledges=(.117+incidence*.843)*(.233+grout*1.02)*(.536*moss+.211+flake*.863);
-          outgoingLight+=ledges*(glow*.361+wave*.284)*mix(vec3(.043,1.,.547),uFlashColor,.483);
+          outgoingLight+=ledges*(glow*.361+wave*.192)*mix(vec3(.043,1.,.547),uFlashColor,.483);
+          // Wet, broken faces catch the lip. Leave fissures in the shade.
+          float wash=frontLight(vCliff)*(.018+incidence*incidence*1.51);
+          float grain=(.19+grout*.81)*(.17+.84*flake+.33*notch);
+          vec3 tint=mix(vec3(.039,.834,.782),vec3(.112,1.02,.415),moss);
+          outgoingLight+=wash*grain*tint;
         }
         #include <opaque_fragment>`)
   }

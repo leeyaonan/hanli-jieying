@@ -30,6 +30,17 @@ void main(){
     float h=uOrigin.y+at*ray.y;
     if((ray.y>0.&&h>562.)||(ray.y<0.&&h<4.))break;
     vec3 p=uvw+at*stepRay;
+    // Sample the undisturbed field at the parcel's former position.
+    // Stop distances and solid depth always remain in real coordinates.
+    vec2 wake=vec2(0.);
+    if(uValleyFront.z*uWakeGain>0.){
+      vec3 world=uOrigin+at*ray;
+      wake=frontWake(world);
+      float lift=76.*wake.x-43.*wake.y;
+      h-=lift;
+      p.y-=lift*.00128;
+      p.xz-=world.xz*(.000681*(49.*wake.x+29.*wake.y)/max(1.,length(world.xz)));
+    }
     vec4 a=texture(uField,p);
     vec4 b=texture(uField,p.yzx*3.125+vec3(.063,uFlowTime*.00183,.072));
     float thin=smoothstep(288.,478.,h);
@@ -39,6 +50,7 @@ void main(){
     float highBanks=smoothstep(8.,13.,uClock)*(1.-smoothstep(43.,53.,uClock));
     float amber=smoothstep(190.97,191.51,uClock)*(1.-smoothstep(192.25,192.714,uClock));
     float cut=.536-.039*amber+.213*thin+.295*low-cushion-.056*highBanks*smoothstep(121.,292.,h);
+    cut+=.208*wake.y-.12*wake.x;
     if(density>cut-.061){
       float cloud=smoothstep(-.061,.286,density-cut);
       float micro=texture(uField,p.zxy*10.51+vec3(uFlowTime*.00101)).r;
@@ -46,6 +58,7 @@ void main(){
       float edge=(1.-smoothstep(426.,562.,h))*smoothstep(4.,119.,h);
       float thickness=cloud*(.014-.007*thin)*smoothstep(18.,144.,at);
       thickness*=edge*ceiling*smoothstep(-.061,.042,density-cut)*(1.-smoothstep(3320.,4550.,at));
+      thickness*=1.+.49*wake.x-.68*wake.y;
       float extinction=1.-exp(-ds*thickness);
       float lightThrough=1.-smoothstep(-.027,.37,a.b+.225*(b.b-.5)-cut+.08);
       float overhead=smoothstep(103.,414.,h);

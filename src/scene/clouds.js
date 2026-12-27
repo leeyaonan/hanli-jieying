@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import {U,V,rng,tau} from './math.js'
+import front from '../shaders/valleyFront.glsl?raw'
 import noise from '../shaders/noise.glsl?raw'
 import field from '../shaders/cloudField.glsl?raw'
 import { HIGH_WATER } from './shared.js'
@@ -45,6 +46,7 @@ export function cloudLayer(scene,s,atlas,points,layer){
       varying vec2 vUv,vTile;
       varying vec4 vAir;
       varying float vFade;
+      varying vec4 vBank;
       void main(){
         float seed=abs(varyingSize.w);
         vec3 anchor=source.xyz;
@@ -64,6 +66,7 @@ export function cloudLayer(scene,s,atlas,points,layer){
         vec2 q=position.xy*vec2(source.w,vertically);
         q=mat2(cosR,sinR,-sinR,cosR)*q;
         vec3 world=anchor+right*q.x+up*q.y;
+        vBank=vec4(world,1./max(97.,vertically));
         vUv=vec2(mix(uv.x,1.-uv.x,step(0.,varyingSize.w)),uv.y);
         vTile=vec2(mod(varyingSize.y,4.),floor(varyingSize.y/4.));
         float center=length(anchor.xz);
@@ -74,7 +77,8 @@ export function cloudLayer(scene,s,atlas,points,layer){
         if(layer>.5) vFade*=smoothstep(30.,425.,dot(anchor-uHero,normalize(cameraPosition-uHero)));
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
-    fragmentShader:`
+    fragmentShader:front+`
+      varying vec4 vBank;
       varying vec2 vUv,vTile;
       varying vec4 vAir;
       varying float vFade;
@@ -85,8 +89,17 @@ export function cloudLayer(scene,s,atlas,points,layer){
         vec2 p=vUv;
         vec2 flow=texture2D(uSalt,(vUv*6.14+vec2(.17,.067)*uClock+vAir.ww)/256.).rg-.5;
         p+=flow*.013;
+        vec2 wake=vec2(0.);
+        if(uValleyFront.z*uWakeGain>0.){
+          wake=frontWake(vBank.xyz);
+          float reach=smoothstep(.0,.18,min(p.y,1.-p.y));
+          float dy=(wake.x*(54.+flow.y*26.)-32.*wake.y)*vBank.w;
+          p.y-=reach*clamp(dy,-.142,.148);
+          p.x+=wake.x*flow.x*.047;
+        }
         vec4 map=texture2D(atlas,(vTile+clamp(p,.006,.994))*.25);
         float opacity=map.a*vAir.x*vFade;
+        opacity*=1.+.56*wake.x-.744*wake.y;
         if(opacity<.0035)discard;
         float light=pow(map.r,1.61);
         vec3 pale=mix(vec3( .028,.081,.126),vec3(.637,.521,.299),min(1.,light*1.1+.089*map.b));

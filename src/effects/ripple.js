@@ -15,7 +15,9 @@ void main(){
   #ifdef DOME
     float t=uv.y*2.401-.833;
     vec3 normal=vec3(cos(t)*unit.x,sin(t),cos(t)*unit.y);
-    vec3 p=uCurvature*normal*(1.+.033*(noise3(normal*11.41+.48*uClock)-.5));
+    float tide=noise3(normal*3.42+.23*uClock)-.5;
+    float fray=noise3(normal*11.41+.48*uClock)-.5;
+    vec3 p=uCurvature*normal*(1.+.081*tide+.031*fray);
     p.y*=.961;
     p.y+=uAxis+43.;
     vLocal=normal;
@@ -52,15 +54,28 @@ void main(){
     float h=p.y;
     float m=f3(p*7.51+vec3(.71*t,.17*t,-.32*t));
     float cloud=f3(p*22.+m*2.47-.33*t);
-    float snarl=smoothstep(.193,.91,m);
+    // A few separated skirts of light. Cut through both the grazing lip
+    // and the interior, leaving open sky at the crown and between banks.
     float co=abs(vCos);
-    float rip=sd(h+.18*(m-.48)-.134,.026)+sd(h+.367*(cloud-.51)-.267,.093);
-    float lip=pow(sat(1.-co),3.1)*smoothstep(.013,.25,co);
-    float beam=sd(h-.034,.42);
-    float hoop=lip*(.06+snarl*.766+.478*cloud)+.431*rip;
-    float curtain=beam*(.46*snarl+.241*cloud);
-    float alpha=uCathedral*(curtain+hoop)*smoothstep(-.659,-.171,h)*(.394+.849*cloud)*smoothstep(.0,.12,co);
-    vec3 color=mix(vec3(.089,.174,.551),vec3(.173,.451,.739),snarl);
+    float drift=.26*(uClock-94.);
+    float knot=noise3(p*3.19+vec3(.31*drift,-.46*drift,.19*drift));
+    float reach=.5+.5*sin(dot(p,vec3(6.1,3.9,-3.6))+drift+.82*m);
+    float gust=mix(knot,reach,.418)+.36*(m-.5);
+    float gap=smoothstep(.403,.638,gust)*(1.-smoothstep(.565,.871,h+.147*(m-.491)));
+    gap*=1.-smoothstep(.561,.783,h);
+    // Through a gap the far skirt is much fainter than the near one.
+    gap*=.43+.57*smoothstep(-.11,.09,vCos);
+    float lip=pow(sat(1.-co),3.1)*smoothstep(.027,.27,co);
+    float crest=h+.154*(m-.48)+.198*(knot-.51)-.12;
+    float rip=sd(crest,.022)+sd(crest+.296*(cloud-.51)-.163,.058);
+    float fringe=sd(co-.226-.273*(m-.51),.112)*(.36+.89*cloud);
+    float trace=sd(co-.186-.149*(m-.5),.064);
+    float hoop=lip*(.081+.32*m+.183*cloud)+.409*rip+.189*fringe;
+    hoop+=trace*(.293+.64*cloud);
+    float curtain=sd(crest,.289)*(.19*m+.121*cloud);
+    float alpha=uCathedral*gap*(curtain+hoop)*smoothstep(-.377,-.054,h);
+    alpha*=smoothstep(.034,.16,co)*(.24+1.32*cloud)*smoothstep(.16,.49,m);
+    vec3 color=mix(vec3(.068,.173,.526),vec3(.113,.481,.849),cloud);
   #else
     float t=uClock-83.1,r=length(vLocal.xz)/max(.1,uExpansion);
     vec2 radial=normalize(vLocal.xz);

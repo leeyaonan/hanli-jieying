@@ -1,3 +1,4 @@
+uniform float uAscentPhase,uShaftGain;
 uniform float uSkyReach,uSkySpan,uBraid,uCrown,uGoldShaft,uSpire,uClock,uAscending,uKnot,uOutwash,uBlossom;
 varying vec3 vHue;
 varying float vFire;
@@ -196,6 +197,12 @@ void main(){
     float sprig=.37+.63*smoothstep(.13,.67,hash(floor(31.*r.x)*5.32));
     light*=mix(1.,sprig*(.283+.813*smoothstep(.12,.61,shadow+.25*b.x)),uBlossom);
     vHue=mix(vHue,vHue*vec3(.851,1.3,.873),uBlossom);
+  #endif
+  #if STYLE == 1 || STYLE == 3
+    float cool=uAscentPhase*uShaftGain;
+    float high=smoothstep(772.,1720.,q.y)*uCrown;
+    light*=1.-cool*(.211+.346*high);
+    vHue*=mix(vec3(1.),vec3(.741,.961,1.29),cool);
   #endif
   vFire=light*energy*edge;
 }

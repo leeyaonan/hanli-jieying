@@ -1,4 +1,4 @@
-import {U,V,smooth} from '../scene/math.js'
+import {U,V,smooth,pulse} from '../scene/math.js'
 import {lightsFor,sheet,strips,flecks,poolOfLight} from './light.js'
 import shaft from '../shaders/column.vert.glsl?raw'
 import beam from '../shaders/column.frag.glsl?raw'
@@ -20,6 +20,10 @@ export function pillar({scene,s}){
   return p=>{
     const {energy:e}=p
     set(e)
+    // Shared by the rising current and its contact with the high cloud.
+    // The old gold phase is fully restored before the disk takes over.
+    const phase=pulse(81.22,81.84,100.96,104.32,p.t)
+    s.uAscentPhase.value=phase
     // After ignition the shaft dims in place. Its height is independent
     // of the later colour changes and the drain below the moving disk.
     u.uSkySpan.value=smooth(.35,.907,e.spire)
@@ -31,6 +35,6 @@ export function pillar({scene,s}){
     whorl.visible=e.knot>.0001
     motes.visible=branches.visible=e.crown>.0001
     glow(at.set(0,e.axis,0),0x86ffff,e.ascending*.331*(1.-.657*e.outwash),811,.431,1.18)
-    halo(at.set(0,1096,0),0x5effc7,e.crown*(.128-.079*e.blossom),1874,.02)
+    halo(at.set(0,1096,0),0x5effc7,e.crown*(.128-.079*e.blossom)*(1.-.63*phase),1874,.02)
   }
 }

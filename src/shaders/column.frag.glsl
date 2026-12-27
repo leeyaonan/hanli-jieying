@@ -1,3 +1,4 @@
+uniform float uAscentPhase,uShaftGain;
 uniform float uSkyReach,uOrbitHeight,uDisk,uOutwash;
 uniform float uKnot,uClock,uSpire,uAscending,uCrown,uGoldShaft,uAxis;
 varying vec3 vWhere;
@@ -83,6 +84,30 @@ void main() {
     vec3 green=mix(vec3(.002,.234,.261),vec3(.018,1.131,.591),sky*sky);
     col+=green*(gleam+.34*shards)*eddy*skirt*(.372+.491*sky)*smoothstep(.14,.58,sun);
     col+=vec3(.511,.071,.231)*shards*sd(x-.231,.022)*sprout;
+  }
+  if(uAscentPhase>0.){
+    // Use height rather than the mesh UV, so pulses cross both pieces
+    // of the disk at the same speed. The hotter vein stays inside a cool
+    // translucent sheath. Let the high trunk dissipate into the forks.
+    float phase=(y-uAxis)*.0112-5.61*t;
+    float open=smoothstep(538.,1338.,y)*uCrown;
+    float gate=.43+.57*smoothstep(.13,.82,n+.46*thread-.19);
+    float tx=x+.023*sin(.68*phase+.72*drift)+.021*(hue.x+.71*hue.y);
+    float pupil=sd(tx,.026+.009*n);
+    float blue=sd(tx-.084*sin(phase*.41+.37*hue.x),.051);
+    float turn=.164+.049*sin(.43*phase+1.23*hue.x)+.061*hue.y;
+    float wall=sd(abs(tx)-turn,.061+.044*gate);
+    float shell=sd(tx+turn,.014)+sd(tx-turn,.018);
+    float pulse=smoothstep(.34,.91,.47+.37*sin(phase+.47*sin(.38*phase))+.36*(n-.5));
+    float foam=.27+.81*pulse+.48*fine;
+    vec3 cool=col*vec3(.21,.41,.58)*(.61+.51*n);
+    cool+=vec3(.086,.411,1.926)*blue*(.51+.79*thread)*foam;
+    cool+=vec3(.364,1.75,2.97)*pupil*(.34+1.26*pulse);
+    vec3 glass=mix(vec3(.099,.081,1.013),vec3(.0,1.14,.681),.5+.47*sin(.32*phase+3.6*x));
+    cool+=glass*(wall*.83+shell*.82)*foam*gate;
+    cool+=vec3(.619,.116,.243)*sd(tx-.235*cos(.387*phase),.011)*gate;
+    cool*=1.-.55*open;
+    col=mix(col,cool,uAscentPhase*uShaftGain*(1.-.73*uGoldShaft));
   }
   col*=1.-smoothstep(.731,.999,abs(x));
   col*=1.-uOutwash*.299;

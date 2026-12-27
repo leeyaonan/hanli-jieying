@@ -33,6 +33,7 @@ export function shared(params) {
     ...textures(),...groupUniforms(params.atmosphere,'uAir'),
     uValleyFront:U(new T.Vector4(0,1,0,0)),uRimGain:U(1),uRimWidth:U(1.25),
     uWakeGain:U(1),uCliffGain:U(1.28),
+    uShaftGain:U(1),uForkGain:U(1),uAscentPhase:U(0),
     uCometLight:U(new T.Vector4(0,0,0,0)),uSummitLight:U(0),uGorge:U(0),uJourney:U(0),uUmbra:U(0),uSkyReach:U(0),uVault:U(new T.Vector2()),uClock:U(0),uFlowTime:U(0),uWeather:U(1),uGroundLight:U(.18),uPointGlow:U(0),
     uRift:U(0), uVis:U(0), uGold:U(0),uBreak:U(0),uWind:U(1),uWaves:U(0),
     uHero:U(SUMMIT.clone()),uFocus:U(SUMMIT.clone()),uSunVec:U(V(-.218,.203,-1).normalize()),

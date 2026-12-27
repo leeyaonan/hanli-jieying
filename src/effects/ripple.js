@@ -53,7 +53,10 @@ void main(){
     float t=.468*uClock;
     float h=p.y;
     float co=abs(vCos);
-    if(h<=-.377||h>=.783||co<=.034)discard;
+    // The expanding skirts pass through the camera. Fade by fragment
+    // depth before the near plane cuts a whole triangle in a single frame.
+    float depth=1./max(gl_FragCoord.w,1.e-6);
+    if(h<=-.377||h>=.783||co<=.034||depth<=36.)discard;
     float m=f3(p*7.51+vec3(.71*t,.17*t,-.32*t));
     // A few separated skirts of light. Cut through both the grazing lip
     // and the interior, leaving open sky at the crown and between banks.
@@ -76,6 +79,7 @@ void main(){
     hoop+=trace*(.293+.64*cloud);
     float curtain=sd(crest,.289)*(.19*m+.121*cloud);
     float alpha=uCathedral*gap*(curtain+hoop)*smoothstep(-.377,-.054,h);
+    alpha*=smoothstep(36.,241.,depth);
     alpha*=smoothstep(.034,.16,co)*(.24+1.32*cloud)*smoothstep(.16,.49,m);
     vec3 color=mix(vec3(.068,.173,.526),vec3(.113,.481,.849),cloud);
   #else

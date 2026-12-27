@@ -3,10 +3,15 @@ import {MeshoptDecoder} from 'meshoptimizer/meshopt_decoder.module.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js'
 import {LoadError} from '../scene/loading.js'
+import jadeURL from '../../assets/models/jade_flask.glb?url'
 
 // The asset directory is the only source of run-time character geometry.
 // The loader caches source files. Instances have independent skeletons and clocks.
 const sources=import.meta.glob('../../assets/models/{crowd_m,crowd_w,faxiang,mupeiling,mupeiling_arms}.glb',{eager:true,query:'?url',import:'default'})
+// Only the explicit comparison view reconstructs the original flask in JS.
+export const useJadeFlask=new URLSearchParams(location.search).get('flask')!=='original'
+if(useJadeFlask)sources['../../assets/models/jade_flask.glb']=jadeURL
+
 // Decode EXT_meshopt_compression locally. Some hosts expose WebAssembly
 // but block its compilation, so check initialization as well as support.
 async function modelLoader(){
@@ -24,7 +29,7 @@ async function modelLoader(){
 const ready=modelLoader()
 
 const pending=new Map()
-const labels={mupeiling:'慕沛灵',mupeiling_arms:'手臂',faxiang:'法相',crowd_m:'男弟子',crowd_w:'女弟子'}
+const labels={jade_flask:'青玉酒葫芦',mupeiling:'慕沛灵',mupeiling_arms:'手臂',faxiang:'法相',crowd_m:'男弟子',crowd_w:'女弟子'}
 const glbMagic=0x46546c67
 async function readModel(url,name,progress){
   // Reuse the preload response. Retry interrupted transfers, not parsing,

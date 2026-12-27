@@ -10,7 +10,7 @@ export const loadContact=()=>loadTexture(contactURL,'酒葫芦')
 
 // The lip, basket and pinched waist in #9499 / #9608. Wrist space, metres.
 // Measure contact on the same profile as the mesh, also from the palm side.
-export function flask(wrist,s,contact) {
+export function flask(wrist,s,contact,prop) {
   contact.flipY=false
   contact.wrapS=T.RepeatWrapping
   contact.needsUpdate=true
@@ -20,6 +20,21 @@ export function flask(wrist,s,contact) {
   group.rotation.set(...pattern.rotation.map(rad))
   group.name='青玉葫芦'
   wrist.add(group)
+  const glow=U(0)
+  if(prop)attachJade(group,prop,contact,touching,glow)
+  else buildFlask(group,s,contact,touching,glow)
+  const [start,arrive,leave,end]=edit.arms.flask
+  function update(t){
+    const scale=pulse(start,arrive,leave,end,t)
+    group.visible=scale>.003
+    group.scale.setScalar(scale)
+    touching.value=scale**5
+    glow.value=bell(leave+.22,.139,t)*.372+bell(arrive-.131,.137,t)*.193
+  }
+  return {group,update}
+}
+
+function buildFlask(group,s,contact,touching,glow){
   const jade=craft(group,'玉身'),gold=craft(group,'鎏金镶边')
   jade.radial(0,0,0,pattern.jade,0x3f937e,72)
   // Inner wall and dark recess remain behind the bevel during inversion.
@@ -43,7 +58,6 @@ export function flask(wrist,s,contact) {
     const r=Math.max(.0468,.048+(.054-.048)*v+(y+.126)*v*.893)+.0019*Math.sin(Math.PI*v)
     return [r*Math.sin(a),y,r*Math.cos(a)]
   },0x674729)
-  const glow=U(0)
   const enamel=patina(s,.113,.264),leaf=patina(s,.759,.316)
   for(const mat of [enamel,leaf]) {
     const stone=mat===enamel
@@ -109,13 +123,42 @@ export function flask(wrist,s,contact) {
     mat.customProgramCacheKey=()=>stone?'gourd.jade':'gourd.gold'
   }
   jade.bake(enamel);gold.bake(leaf)
-  const [start,arrive,leave,end]=edit.arms.flask
-  function update(t){
-    const scale=pulse(start,arrive,leave,end,t)
-    group.visible=scale>.003
-    group.scale.setScalar(scale)
-    touching.value=scale**5
-    glow.value=bell(leave+.22,.139,t)*.372+bell(arrive-.131,.137,t)*.193
+}
+
+// The GLB is authored in wrist-local metres, with all part transforms baked.
+// Keep its PBR textures. Add a soft sky reflection because the moving sky is
+// a screen pass, and apply the same grip shadow and reveal as the original.
+function attachJade(group,{root,meshes},contact,touching,glow){
+  const finishes=new Map()
+  for(const mesh of meshes){
+    const source=mesh.material
+    if(!finishes.has(source)){
+      const mat=source.clone()
+      mat.customProgramCacheKey=()=> 'gourd.inlay'
+      mat.onBeforeCompile=sh=>{
+        Object.assign(sh.uniforms,{uContact:U(contact),uTouch:touching,uEnamel:glow})
+        sh.vertexShader='varying vec3 vJade;\n'+sh.vertexShader
+          .replace('#include <begin_vertex>','#include <begin_vertex>\n vJade=position;')
+        sh.fragmentShader='varying vec3 vJade; uniform sampler2D uContact; uniform float uTouch,uEnamel;\n'+sh.fragmentShader
+          .replace('#include <opaque_fragment>',`
+            vec2 gripUV=vec2(.5+atan(vJade.x,vJade.z)*.159154943,(vJade.y+.144)/.24);
+            float contact=uTouch*texture2D(uContact,gripUV).r;
+            vec3 eye=normalize(vViewPosition);
+            vec3 ray=reflect(-eye,normal)*mat3(viewMatrix);
+            float facing=clamp(abs(dot(normal,eye)),0.,1.);
+            float rim=pow(1.-facing,4.);
+            vec3 sky=mix(vec3(.18,.14,.10),vec3(.79,.89,1.),smoothstep(-.22,.42,ray.y));
+            sky+=vec3(.95,.85,.68)*pow(max(dot(ray,normalize(vec3(-.42,.68,.6))),0.),18.);
+            vec3 tint=mix(vec3(.047),diffuseColor.rgb,metalnessFactor);
+            outgoingLight+=mix(tint,vec3(1.),rim*.55)*sky*(1.-roughnessFactor*.72);
+            outgoingLight+=uEnamel*vec3(2.83,1.45,.317);
+            outgoingLight*=1.-contact*vec3(.611,.717,.739);
+            #include <opaque_fragment>`)
+      }
+      finishes.set(source,mat)
+    }
+    mesh.material=finishes.get(source)
+    mesh.castShadow=mesh.receiveShadow=true
   }
-  return {group,update}
+  group.add(root)
 }

@@ -23,9 +23,11 @@ export function delivery() {
       order: 'post',
       handler(html, {path, bundle}) {
         const lab = path.endsWith('/faxiang.html')
+        // Hint only shared models in static HTML. preloadModels starts the
+        // jade flask before entry unless the URL requests the original.
         const models = Object.values(bundle).filter(asset =>
           asset.type === 'asset' && asset.fileName.endsWith('.glb') &&
-          (!lab || asset.names.includes('faxiang.glb')))
+          (lab ? asset.names.includes('faxiang.glb') : !asset.names.includes('jade_flask.glb')))
         // Deterministic hints, starting with the largest transfer.
         models.sort((a,b) => b.source.length - a.source.length)
         return models.map(asset => ({

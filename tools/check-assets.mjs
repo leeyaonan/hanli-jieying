@@ -9,6 +9,7 @@ const specs = {
   mupeiling_arms: ['TEXCOORD_0 _TONES _DIGIT _SHELTER', 'Bracer Wrist Index1 Little3 Thumb3'],
   crowd_m: ['TEXCOORD_0 _CAST _CLOAK'],
   crowd_w: ['TEXCOORD_0 _CAST _CLOAK'],
+  jade_flask: ['TEXCOORD_0'],
 }
 for (const [name,[attributes,joints]] of Object.entries(specs)) {
   const bytes = read(name + '.glb')
@@ -33,6 +34,14 @@ for (const [name,[attributes,joints]] of Object.entries(specs)) {
     check(count>0,'no vertices')
     const keys = name==='mupeiling' && id===0 ? [...required,'_REGISTER'] : required
     for (const key of keys) check(doc.accessors[p.attributes[key]]?.count===count,'primitive '+id+' · '+key)
+  }
+  if (name==='jade_flask') {
+    // Hand, contact mask and liquid all use the same wrist-space frame.
+    check(doc.nodes.every(n=>!n.matrix && !n.translation && !n.rotation && !n.scale),'baked part transforms')
+    const positions=primitives.map(p=>doc.accessors[p.attributes.POSITION])
+    check(Math.abs(Math.max(...positions.map(a=>a.max[1]))-.0958)<1e-5,'spout height')
+    check(Math.abs(Math.min(...positions.map(a=>a.min[1]))+.144)<1e-5,'base height')
+    check(doc.images?.length===3 && doc.images.every(i=>i.bufferView!=null),'embedded textures')
   }
   const bones = new Map(doc.skins?.[0]?.joints.map(i=>[doc.nodes[i].name,doc.nodes[i]]))
   if (joints) for (const bone of joints.split(' ')) check(bones.has(bone),bone)

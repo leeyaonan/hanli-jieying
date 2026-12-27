@@ -8,6 +8,8 @@ import {join} from 'node:path'
 
 const site = new URL(process.argv[2] || 'http://127.0.0.1:5173/')
 const retry = process.argv.includes('--retry')
+const originalFlask = process.argv.includes('--original-flask')
+const expected = originalFlask ? 5 : 6
 assert.ok(site.protocol==='http:' && site.hostname==='127.0.0.1' && site.pathname.endsWith('/'),
   'Use a local address ending in /')
 const executablePath = [
@@ -54,12 +56,13 @@ try {
     errors.push('Unexpected request '+url)
     return req.abort()
   })
-  await page.goto(new URL('?t=14',site).href,{waitUntil:'domcontentloaded'})
+  await page.goto(new URL(originalFlask?'?t=14&flask=original':'?t=14',site).href,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('#enter',{visible:true})
   assert.equal(interrupted,retry,'Expected the simulated model interruption before entry')
   if (interrupted) console.log('OK · recovered from an interrupted model request')
-  assert.equal(models.length,5,'Expect one fetch per GLB before entry')
-  assert.equal(new Set(models).size,5,'Five different actors must already be available')
+  assert.equal(models.length,expected,'Expect one fetch per GLB before entry')
+  assert.equal(new Set(models).size,expected,'Each requested model should be available')
+  assert.equal(models.some(path=>/\/jade_flask(?:-[\w-]+)?\.glb$/.test(path)),!originalFlask,'Default jade flask')
   await page.click('#enter')
   await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>14.1)
   await page.keyboard.press('b')
@@ -87,8 +90,8 @@ try {
   }
   await page.keyboard.press('5')
   await page.waitForFunction(()=>document.querySelector('#camera-select').textContent.includes('导演'))
-  assert.equal(models.length,5,'No model fetches during playback or scrubbing')
-  console.log('OK · 5 GLBs before entry, play, music, pause, drag to 03:30, seek, camera')
+  assert.equal(models.length,expected,'No model fetches during playback or scrubbing')
+  console.log('OK ·',expected,'GLBs before entry, play, music, pause, drag to 03:30, seek, camera')
   models.length = 0
   await page.goto(new URL('src/sandbox/faxiang.html',site).href,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('#tune',{visible:true})

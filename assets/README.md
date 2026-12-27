@@ -6,7 +6,7 @@
 
 ## 目录里有什么
 
-五个二进制 glTF 2.0 文件合计约 27 MiB，直接随 Git 下载。角色基础造型使用 Tripo Studio 制作，经过 Blender 和项目脚本处理。这里保存的是网页实际加载的网格、绑定和顶点属性。完整效果还取决于运行时的动作、材质和灯光。
+主场景默认使用的六个二进制 glTF 2.0 文件合计约 29 MiB，直接随 Git 下载。角色基础造型使用 Tripo Studio 制作，经过 Blender 和项目脚本处理。这里保存的是网页实际加载的网格、绑定和顶点属性。完整效果还取决于运行时的动作、材质和灯光。
 
 |文件|三角面|关节|在场景中的用途|
 |---|---:|---:|---|
@@ -16,7 +16,9 @@
 |[crowd_m.glb](models/crowd_m.glb)|10,830|—|观礼男弟子，见 [gathering.js](../src/characters/gathering.js)|
 |[crowd_w.glb](models/crowd_w.glb)|10,694|—|观礼女弟子，站位参见 [attendance.json](../src/data/attendance.json)|
 
-两张 PNG 分别用于慕沛灵的[表情](models/mu-expression.png)与[握壶接触处](models/jade-contact.png)。葫芦、酒液、飞毯和山林由代码生成，可直接改 [flask.js](../src/characters/flask.js)、[wine.js](../src/effects/wine.js)、[carpet.js](../src/effects/carpet.js) 和 [terrain.js](../src/scene/terrain.js)。
+**青玉酒葫芦 v001**　[独立道具](models/jade_flask.glb)有 66,380 个三角面、10 个网格和 3 张内嵌贴图。在 Blender 中沿用[原来的轮廓和握姿](../src/data/flask.json)制作，装饰参考动画第 156 集。主场景默认使用 v001，添加 `?flask=original` 可回看程序生成的初版。道具以米为单位，束腰中心为原点，壶口朝 +Y。所有部件共用局部坐标，出酒点在 Y = 0.0938 米处。修改时可直接在 Blender 中导入独立 GLB，保留原点和材质，导出前应用部件变换。下方 `shape.py` 只处理表中的五个角色文件。
+
+两张 PNG 分别用于慕沛灵的[表情](models/mu-expression.png)与[握壶接触处](models/jade-contact.png)。初版葫芦、酒液、飞毯和山林由代码生成，可直接改 [flask.js](../src/characters/flask.js)、[wine.js](../src/effects/wine.js)、[carpet.js](../src/effects/carpet.js) 和 [terrain.js](../src/scene/terrain.js)。
 
 ## 示例 · 在 Blender 里微调法相
 
@@ -48,7 +50,7 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1 -
 
 ## 替换模型时需要保留什么
 
-[加载器](../src/characters/asset.js) 按上表的五个文件名收集模型，同一文件只解析一次，各实例独立驱动。原 GLB 属性名为大写，Three.js 加载后代码使用小写。备份放在 `assets/editable/`。
+[加载器](../src/characters/asset.js) 默认加载上表的五个角色文件和青玉酒葫芦，同一文件只解析一次，各实例独立驱动。原 GLB 属性名为大写，Three.js 加载后代码使用小写。备份放在 `assets/editable/`。
 
 修改模型时请使用 `assets/models/` 下的原件。`dist/assets/` 中的文件经过无损压缩，每次构建都会重新生成。替换原件后执行 `npm run build` 和 `npm run check:dist`，确认压缩后再解码的数据与新原件完全一致。
 

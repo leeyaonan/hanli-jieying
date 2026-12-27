@@ -12,8 +12,8 @@ struct Branch {
 // curves at the elbows keep the low forks apart from the more vertical ones.
 Branch path(int arm){
   if(arm==0)return Branch(vec3(-6.,462.,12.), vec3(39.,874.,-81.),vec3(-643.,765.,-199.),vec3(-956.,1540.,-342.));
-  if(arm==1)return Branch(vec3(6.,566.,-3.),vec3(71.,784.,56.),vec3(518.,995.,-106.),vec3(837.,1452.,-82.));
-  if(arm==2)return Branch(vec3(-9.,573.,5.),vec3(-180.,917.,74.),vec3(-99.,1151.,201.),vec3(-578.,1851.,-72.));
+  if(arm==1)return Branch(vec3(6.,566.,-3.),vec3(91.,731.,56.),vec3(565.,871.,-106.),vec3(857.,1440.,-82.));
+  if(arm==2)return Branch(vec3(-9.,573.,5.),vec3(-232.,861.,74.),vec3(-199.,1073.,201.),vec3(-668.,1741.,-72.));
   if(arm==3)return Branch(vec3(2.,604.,-9.),vec3(134.,915.,-96.),vec3(172.,1299.,-165.),vec3(523.,1701.,-354.));
   if(arm==4)return Branch(vec3(11.,528.,6.),vec3(62.,967.,-96.),vec3(-482.,1138.,-414.),vec3(-516.,1655.,-659.));
   return Branch(vec3(5.,581.,8.),vec3(-8.,807.,107.),vec3(284.,1259.,148.),vec3(687.,1591.,301.));
@@ -29,7 +29,7 @@ vec3 pointOnBranch(Branch b,float t,float arm,float split,float start,float lane
   float bend=sin(3.71*lead+.21*clock+arm);
   if(split>.5){
     float k=(split<1.5?1.:-1.)*(.77+.331*seed);
-    vec3 separate=vec3(-side*275.,107.,(seed-.5)*543.)*k;
+    vec3 separate=vec3(-side*304.,122.,(seed-.5)*543.)*k;
     v+=separate*(lead*(1.82-.82*lead));
     v+=vec3(97.*bend,52.*sin(lead*7.+arm),112.*k)*lead;
   }
@@ -88,9 +88,9 @@ void main(){
   float span=length(side);
   vec3 axis=side/max(.001,span);
   float facing=smoothstep(.11,.64,span/max(.001,length(direction)));
-  float haze=step(4.,lane)*(1.-step(8.,lane));
+  float haze=step(4.,lane)*(1.-step(7.,lane));
   float spine=1.-step(2.,lane);
-  float width=mix(9.+31.*aRand.z,104.+96.*aVary.x,haze);
+  float width=mix(9.+31.*aRand.z,91.+89.*aVary.x,haze);
   width=mix(width,17.+11.*aRand.w,spine);
   width*=1.-.265*step(.5,split);
   width*=(.56+.94*sn(vec2(id+t*6.6-uClock*.943,aVary.w*24.)))*(1.-.69*t*t*t);
@@ -100,16 +100,16 @@ void main(){
   width*=taper*(.083+.917*facing);
   gl_Position=projectionMatrix*viewMatrix*vec4(at+axis*position.y*width,1.);
   float flow=clamp(.15+.86*aRand.w+.052*id,0.,1.);
-  vec3 hue=mix(vec3(.003,.468,1.071),vec3(.004,1.33,.31),flow);
+  vec3 hue=mix(vec3(.014,.451,1.131),vec3(.021,1.26,.37),flow);
   if(aVary.w<.187)hue=vec3(.17,.28,1.79);
-  if(aVary.w>.894)hue=vec3(.572,1.29,.218);
-  vColour=mix(hue,mix(vec3(.024,1.346,.857),vec3(.311,1.49,.263),aRand.y),spine);
-  vec3 vapour=mix(vec3(.009,.74,.434),vec3(.006,1.23,.264),aVary.y);
+  if(aVary.w>.839)hue=vec3(.985,1.132,.173);
+  vColour=mix(hue,mix(vec3(.056,1.271,.946),vec3(.54,1.375,.286),aRand.y),spine);
+  vec3 vapour=mix(vec3(.008,.613,.567),vec3(.021,1.11,.332),aVary.y);
   vColour=mix(vColour,vapour,haze*.87);
   float energy=smoothstep(.033,.78,uCrown)*weight*(1.-.821*uKnot);
   energy*=smoothstep(54.,301.,length(sight))*facing*(.26+.74*taper);
   energy*=smoothstep(.004,.14,s)*(1.-smoothstep(.68,.996,s));
-  energy*=mix(1.,.57,step(.5,split))*(arm<4?1.:.574);
+  energy*=mix(1.,.697,step(.5,split))*(arm<4?1.:.491);
   float hollow=smoothstep(46.,332.,length(at.xz));
   // Share a finite amount of light near the trunk. Bright strands
   // survive here, but the wide vapour opens up only beyond the fork.

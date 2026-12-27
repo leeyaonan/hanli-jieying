@@ -78,7 +78,10 @@ export function cloudLayer(scene,s,atlas,points,layer){
         float entry=1.-smoothstep(7000.,11500.,dst);
         vFade=entry*soft*mix(uAirSea,uAirForeground,layer);
         if(layer>.5) vFade*=smoothstep(30.,425.,dot(anchor-uHero,normalize(cameraPosition-uHero)));
-        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+        // vFade and density are constant for a whole quad. If even an
+        // opaque atlas texel on the crest fails the alpha test, skip it.
+        float ceiling=vFade*vAir.x*(1.+.56*max(0.,uWakeGain*uValleyFront.z));
+        gl_Position=ceiling<.00349?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader:front+`
       varying vec4 vBank;

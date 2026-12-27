@@ -82,8 +82,10 @@ void main(){
     float t=uClock-83.1,r=length(vLocal.xz)/max(.1,uExpansion);
     vec2 radial=normalize(vLocal.xz);
     vec3 toEye=cameraPosition-vLocal;
-    float remote=smoothstep(-.54,.47,dot(-radial,normalize(cameraPosition.xz+vec2(.001))));
+    float opposing=dot(-radial,normalize(cameraPosition.xz+vec2(.001)));
+    float remote=smoothstep(-.54,.47,opposing);
     float d=frontDistance(vLocal.xz)/max(.1,uExpansion);
+    // Compute derivatives before masking either edge of the front.
     float pixel=min(.118,.48*fwidth(d));
     if(d>=.067||r<=.132||dot(toEye,toEye)<=7569.)discard;
     float s=f2(vLocal.xz*.009+vec2(.471*t,.184*t));
@@ -100,8 +102,6 @@ void main(){
     float low=(1.-smoothstep(.09,.34,abs(vCos)))*(1.-.83*remote);
     low*=1.-smoothstep(86.53,88.71,uClock);
     float width=.00371*uRimWidth*(.53+1.22*k)*(1.+.69*low);
-    // Filter the lip on far slopes. A folded strip seen edge-on must not
-    // turn into isolated, single-pixel flashes as the camera rises.
     float rim=sd(crest,width+pixel)*width/(width+pixel)+.19*sd(crest,.021*uRimWidth);
     float trail=(1.-smoothstep(-.21,.019,d))*smoothstep(.151,.726,r);
     float mist=smoothstep(.254,.831,breakup+.186*(w-.5));
@@ -119,7 +119,13 @@ void main(){
     light+=sd(d,.084)*(.061+.62*s*s)*(.45+.73*mist)+soft;
     float silhouette=1.-.87*smoothstep(.019,.081,pixel);
     float disperse=1.-.74*smoothstep(87.24,89.51,uClock);
-    float alpha=uAureole*mask*uRimGain*light*silhouette*disperse;
+    // On the far bank the line of sight crosses the windblown interior.
+    // Break the crest into vapor where a curled sheet folds back on itself.
+    float lee=smoothstep(.25,.958,opposing)*(1.-smoothstep(.59,.92,abs(vCos)));
+    float air=smoothstep(.332,.781,.58*breakup+.254*k+.289*strand-.24*(w-.5));
+    float fold=1.-smoothstep(.0037,.018,pixel);
+    float through=mix(1.,.064+.697*air*air*(.23+.77*fold),lee);
+    float alpha=uAureole*mask*uRimGain*light*silhouette*disperse*through;
     vec3 color=mix(vec3(.005,.624,.311),vec3(.216,1.38,1.17),.52*s+.23*breakup+.18*rim);
   #endif
   gl_FragColor=vec4(color,alpha);

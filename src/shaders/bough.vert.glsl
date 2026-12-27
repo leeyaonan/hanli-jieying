@@ -1,0 +1,111 @@
+// Each family has one shared rising path and two later splits. The camera
+// controls only the strip cross section, never a path, split or seed.
+attribute vec4 aRand,aVary;
+uniform float uClock,uCrown,uKnot,uBlossom,uBranchMix,uBranchPower;
+varying vec4 vStream;
+varying vec3 vColour;
+varying float vEnergy;
+struct Branch {
+  vec3 root,elbow,shoulder,tip;
+};
+// Coordinates in a fixed frame rotated over the valley. The small counter-
+// curves at the elbows keep the low forks apart from the more vertical ones.
+Branch path(int arm){
+  if(arm==0)return Branch(vec3(-6.,462.,12.), vec3(39.,874.,-81.),vec3(-643.,765.,-199.),vec3(-956.,1540.,-342.));
+  if(arm==1)return Branch(vec3(6.,566.,-3.),vec3(71.,784.,56.),vec3(518.,995.,-106.),vec3(837.,1452.,-82.));
+  if(arm==2)return Branch(vec3(-9.,573.,5.),vec3(-180.,917.,74.),vec3(-99.,1151.,201.),vec3(-578.,1851.,-72.));
+  if(arm==3)return Branch(vec3(2.,604.,-9.),vec3(134.,915.,-96.),vec3(172.,1299.,-165.),vec3(523.,1701.,-354.));
+  if(arm==4)return Branch(vec3(11.,528.,6.),vec3(62.,967.,-96.),vec3(-482.,1138.,-414.),vec3(-516.,1655.,-659.));
+  return Branch(vec3(5.,581.,8.),vec3(-8.,807.,107.),vec3(284.,1259.,148.),vec3(687.,1591.,301.));
+}
+vec3 pointOnBranch(Branch b,float t,float arm,float split,float start,float lane){
+  float clock=uClock-84.;
+  float r=1.-t;
+  vec3 v=b.root*r*r*r+3.*b.elbow*r*r*t+3.*b.shoulder*r*t*t+b.tip*t*t*t;
+  float s=max(0.,(t-start)/(1.-start));
+  float lead=smoothstep(.0,.11,s)*s;
+  float seed=hash(arm+51.73);
+  float side=mod(arm,2.)*2.-1.;
+  float bend=sin(3.71*lead+.21*clock+arm);
+  if(split>.5){
+    float k=(split<1.5?1.:-1.)*(.77+.331*seed);
+    vec3 separate=vec3(-side*275.,107.,(seed-.5)*543.)*k;
+    v+=separate*(lead*(1.82-.82*lead));
+    v+=vec3(97.*bend,52.*sin(lead*7.+arm),112.*k)*lead;
+  }
+  float turn=arm*2.62+clock*.62;
+  float climb=t*5.24-.739*clock;
+  vec2 wind=vec2(arm*29.14+.126*clock,climb);
+  vec3 gust=n3(wind)-.5;
+  gust+=.346*(n3(2.114*wind+16.21)-.5);
+  float loose=smoothstep(.0,.45,t);
+  v+=gust*(19.+123.*loose);
+  v.xz+=vec2(sin(turn+t*7.1),cos(turn+t*5.3))*(14.+56.*loose);
+  // Each daughter shares her parent's parcels up to the junction. Limit
+  // high frequency motion on broad ribbons to avoid folding their edges.
+  float filament=smoothstep(4.,10.,lane);
+  float twist=10.73*t+6.2832*aRand.y-1.48*clock;
+  vec3 noise=n3(vec2(193.*aRand.z+.212*clock,1.31*climb))-.5;
+  noise+=.38*(n3(vec2(37.*aRand.w,3.1*climb)+.13*clock)-.5);
+  vec3 spiral=vec3(sin(twist),.4*noise.z,cos(twist));
+  float thickness=(.33+.67*loose)*(.264+1.53*filament)*(.04+.96*smoothstep(.0,.18,s));
+  v+=(noise*(29.+67.*filament)+spiral*(19.+32.*aVary.z))*thickness;
+  float lift=smoothstep(.11,.94,uCrown);
+  // Unfurl the ends later than the stems, with a little lateral shear
+  // as the disk rises underneath. The shear belongs to the valley.
+  float swell=smoothstep(.28,.92,t);
+  v.xz+=swell*vec2(72.*sin(.52*clock+arm+t*6.47),48.*cos(.39*clock+arm));
+  v.xz*=.22+.78*lift;
+  v.y=b.root.y+(v.y-b.root.y)*(.685+.315*lift)+uBlossom*(233.+41.*t);
+  return vec3(.878*v.x+.479*v.z,v.y,-.479*v.x+.878*v.z);
+}
+void main(){
+  int arm=gl_InstanceID/40;
+  int strand=gl_InstanceID-40*arm;
+  float split=strand<18?0.:strand<30?1.:2.;
+  float lane=float(strand-(strand<18?0:strand<30?18:30));
+  float id=float(arm);
+  float start=split<.5?0.:split<1.5?.235+.104*hash(id+11.):.45+.075*hash(id+63.);
+  float s=position.x;
+  float t=mix(start,1.,s);
+  Branch b=path(arm);
+  vec3 at=pointOnBranch(b,t,id,split,start,lane);
+  vec3 back=pointOnBranch(b,max(start,t-.014),id,split,start,lane);
+  vec3 ahead=pointOnBranch(b,min(1.,t+.014),id,split,start,lane);
+  vec3 sight=cameraPosition-at;
+  vec3 eye=normalize(sight+.0001);
+  vec3 direction=(ahead-back)*.5;
+  vec3 side=cross(direction,eye);
+  float span=length(side);
+  vec3 axis=side/max(.001,span);
+  float facing=smoothstep(.11,.64,span/max(.001,length(direction)));
+  float haze=step(4.,lane)*(1.-step(8.,lane));
+  float spine=1.-step(2.,lane);
+  float width=mix(9.+31.*aRand.z,104.+96.*aVary.x,haze);
+  width=mix(width,17.+11.*aRand.w,spine);
+  width*=1.-.265*step(.5,split);
+  width*=(.56+.94*sn(vec2(id+t*6.6-uClock*.943,aVary.w*24.)))*(1.-.69*t*t*t);
+  float curvature=span*span/(.09+abs(dot(axis,ahead+back-2.*at)));
+  float limit=min(.245*length(sight),1.04+1.28*curvature);
+  float taper=limit*inversesqrt(limit*limit+width*width);
+  width*=taper*(.083+.917*facing);
+  gl_Position=projectionMatrix*viewMatrix*vec4(at+axis*position.y*width,1.);
+  float flow=clamp(.15+.86*aRand.w+.052*id,0.,1.);
+  vec3 hue=mix(vec3(.003,.468,1.071),vec3(.004,1.33,.31),flow);
+  if(aVary.w<.187)hue=vec3(.17,.28,1.79);
+  if(aVary.w>.894)hue=vec3(.572,1.29,.218);
+  vColour=mix(hue,mix(vec3(.024,1.346,.857),vec3(.311,1.49,.263),aRand.y),spine);
+  vec3 vapour=mix(vec3(.009,.74,.434),vec3(.006,1.23,.264),aVary.y);
+  vColour=mix(vColour,vapour,haze*.87);
+  float energy=smoothstep(.033,.78,uCrown)*uBranchMix*(1.-.821*uKnot);
+  energy*=smoothstep(54.,301.,length(sight))*facing*(.26+.74*taper);
+  energy*=smoothstep(.004,.14,s)*(1.-smoothstep(.68,.996,s));
+  energy*=mix(1.,.57,step(.5,split))*(arm<4?1.:.574);
+  float hollow=smoothstep(46.,332.,length(at.xz));
+  // Share a finite amount of light near the trunk. Bright strands
+  // survive here, but the wide vapour opens up only beyond the fork.
+  energy*=mix(.51+.37*aVary.z,.21+.187*hollow,haze)+spine*.717;
+  energy*=.089+.911*hollow;
+  vEnergy=energy*uBranchPower;
+  vStream=vec4(t,position.y,aRand.z,haze);
+}

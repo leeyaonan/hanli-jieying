@@ -1,4 +1,4 @@
-uniform float uAscentPhase,uShaftGain;
+uniform float uAscentPhase,uShaftGain,uBranchMix;
 uniform float uSkyReach,uSkySpan,uBraid,uCrown,uGoldShaft,uSpire,uClock,uAscending,uKnot,uOutwash,uBlossom;
 varying vec3 vHue;
 varying float vFire;
@@ -201,8 +201,11 @@ void main(){
   #if STYLE == 1 || STYLE == 3
     float cool=uAscentPhase*uShaftGain;
     float high=smoothstep(772.,1720.,q.y)*uCrown;
-    light*=1.-cool*(.211+.346*high);
+    light*=1.-cool*(.196+.45*high);
     vHue*=mix(vec3(1.),vec3(.741,.961,1.29),cool);
+  #endif
+  #if STYLE == 0 && !defined(MOTES)
+    light*=1.-uBranchMix;
   #endif
   vFire=light*energy*edge;
 }

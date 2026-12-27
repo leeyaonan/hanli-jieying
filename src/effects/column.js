@@ -29,7 +29,7 @@ export function pillar({scene,s}){
     // The old gold phase is fully restored before the disk takes over.
     const phase=pulse(81.22,81.84,100.96,104.32,p.t)
     s.uAscentPhase.value=phase
-    s.uCrownShade.value=phase*smooth(.13,.94,e.crown)*(1.-.34*e.knot)
+    s.uCrownShade.value=.84*phase*smooth(.13,.94,e.crown)*(1.-.34*e.knot)
     // After ignition the shaft dims in place. Its height is independent
     // of the later colour changes and the drain below the moving disk.
     u.uSkySpan.value=smooth(.35,.907,e.spire)

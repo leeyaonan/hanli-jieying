@@ -127,7 +127,7 @@ void main() {
            +vec3(.0,.417,.175)*sd(stream-.54+.14*hue.x,.095)*(.1+1.32*fine)*pulse;
       cool=mix(cool,veil,nearFlow);
     }
-    cool*=1.-.55*open;
+    cool*=1.-open*vec3(.856,.806,.74);
     col=mix(col,cool,uAscentPhase*uShaftGain*(1.-.73*uGoldShaft));
   }
   col*=1.-smoothstep(.731,.999,abs(x));

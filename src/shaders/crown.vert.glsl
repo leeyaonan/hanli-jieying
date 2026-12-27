@@ -119,16 +119,6 @@ vec3 colour(vec4 r,vec4 b){
   #endif
 }
 void main(){
-  #if STYLE == 0 && !defined(MOTES)
-    // Drop dormant strips before the three expensive curve evaluations.
-    float offset=.52*aVary.y;
-    float legacy=smoothstep(offset,offset+.48,1.-uBranchMix);
-    if(legacy<=0.){
-      gl_Position=vec4(0.,0.,2.,1.);
-      vFire=0.;vHue=vec3(0.);vStrip=vec4(0.);
-      return;
-    }
-  #endif
   #ifdef MOTES
     float age=fract(position.y+uClock*(.074+.031*position.z));
     float t=age;
@@ -142,8 +132,13 @@ void main(){
     vec4 eye=viewMatrix*vec4(q,1.);
     gl_Position=projectionMatrix*eye;
     float g=fract(v*281.);
-    gl_PointSize=clamp(uCss.y*projectionMatrix[1][1]*(.483+g*g*2.43)/max(.39,-eye.z),1.,5.);
+    float diameter=uCss.y*projectionMatrix[1][1]*(.483+g*g*2.43)/max(.39,-eye.z);
+    gl_PointSize=clamp(diameter,1.,5.);
     float light=(.064+.39*g*g)*smoothstep(71.,441.,-eye.z);
+    // A clamped point still covers a whole pixel on the smallest buffers.
+    // Fade only the undersized grains, keeping nearby sparks at full power.
+    float subpixel=1.-smoothstep(.39,1.,diameter);
+    light*=1.-.654*subpixel*uAscentPhase*(1.-smoothstep(355.,718.,uCss.y));
   #else
     float t=position.x;
     vec4 r=aRand,b=aVary;
@@ -211,10 +206,15 @@ void main(){
   #if STYLE == 1 || STYLE == 3
     float cool=uAscentPhase*uShaftGain;
     float high=smoothstep(772.,1720.,q.y)*uCrown;
-    light*=1.-cool*(.196+.45*high);
+    light*=1.-cool*(.205+.659*high);
     vHue*=mix(vec3(1.),vec3(.741,.961,1.29),cool);
   #endif
   #if STYLE == 0 && !defined(MOTES)
+    // Clip dormant strips after projection so that active strip positions
+    // keep the same evaluation path once the original crown returns.
+    float offset=.52*aVary.y;
+    float legacy=smoothstep(offset,offset+.48,1.-uBranchMix);
+    gl_Position.z=mix(gl_Position.z,abs(gl_Position.w)+1.,step(legacy,0.));
     light*=legacy;
   #endif
   vFire=light*energy*edge;

@@ -29,13 +29,18 @@ void main(){
   billow+=.08*mist;
   float swath=smoothstep(.31,.63,billow);
   float fray=sd(billow-.53,.032)+.49*sd(mist-.62,.051);
-  float plume=sd(dx,.389)*(.116+.73*thread+.214*mist);
+  float plume=sd(dx,.404)*(.092+.68*thread+.249*mist);
   plume+=sd(dx,.067)*(.416+.62*flow)*.17;
   plume*=.47+.84*swath+.29*fray;
   plume+=sd(dx,.653)*(.11+.54*swath+.31*fray)*(.26+.74*mist);
-  float line=sd(billow+.137*wisps.g-.645,.019)*smoothstep(.26,.82,wisps.b);
+  float line=sd(billow+.14*wisps.g-.624,.021)*smoothstep(.16,.78,wisps.b);
+  // Let the gaps in the vapour reveal the filaments beneath it.
+  float vapor=smoothstep(.20,.81,.41*flow+.34*mist+.36*grain.b);
+  plume*=.144+1.218*vapor*vapor;
+  plume+=sd(dx,.38)*line*(.19+.19*curl);
   plume+=line*sd(dx,.571)*1.37;
   float edge=smoothstep(.15,.79,.54*mist+.32*wisps.g+.28*flow);
   vec3 dye=mix(vColour,vec3(.516,1.21,1.03),.68*line);
+  dye*=mix(vec3(.62,1.04,1.24),vec3(1.24,1.04,.643),curl);
   gl_FragColor=vec4(dye,alpha*plume*(.37+1.18*edge));
 }

@@ -136,7 +136,7 @@ void main(){
 }`
 const spray=`
 attribute vec4 aRand,aVary;
-uniform float uClock,uAxis,uDraw,uCathedral,uExpansion,uAureole;
+uniform float uClock,uAxis,uDraw,uCathedral,uExpansion,uAureole,uAscentPhase;
 varying vec4 vSet;
 varying vec3 vTint;
 void main(){
@@ -157,9 +157,14 @@ void main(){
   vec3 a=cross(tangent,normalize(cameraPosition-at));
   vec3 normal=mix(normalize(a+.0001),vec3(0.,1.,0.),curtain*.54);
   float p=smoothstep(.073,.52,length(a));
+  // The base is inside the spray during ignition. Limit angular width
+  // before a close sheet can fold into a hard triangle across the view.
+  float proximity=uAscentPhase*(1.-smoothstep(205.,480.,length(cameraPosition.xz)));
+  width=mix(width,min(width,.226*distance(cameraPosition,at)),proximity);
   at+=position.y*normal*width*p;
   gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
   float strength=uDraw*uDraw*.163*smoothstep(80.94,82.71,uClock)+uAureole*.284+uCathedral*.383;
+  strength*=1.-.78*proximity;
   vSet=vec4(t,position.y,aRand.z,p*strength*(1.-.71*curtain)*smoothstep(61.,447.,distance(cameraPosition,at)));
   vec3 green=mix(vec3(.017,.466,.761),vec3(.031,1.57,.512),aRand.w);
   vTint=mix(green,vec3(.143,.447,.934),uCathedral*.791);

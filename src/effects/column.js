@@ -19,7 +19,7 @@ export function pillar({scene,s}){
   const boughs=strips(scene,'柱冠分流',u,fork,liquid,6*40,104,47306,40)
   const whorl=strips(scene,'蓝焰上的粉金旋结',u,crown,corona,143,143,74951,41,{STYLE:2})
   const motes=flecks(scene,'青冠散尘',u,crown,corona,54326,42,{STYLE:0,MOTES:1})
-  const glow=poolOfLight(scene,'升流周围的辉光',41)
+  const glow=poolOfLight(scene,'升流周围的辉光',41,s.uAscentPhase)
   const halo=poolOfLight(scene,'青冠辉光',42)
   const at=V()
   return p=>{

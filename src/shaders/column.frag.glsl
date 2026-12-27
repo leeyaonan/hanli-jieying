@@ -69,6 +69,7 @@ void main() {
   // When the S028 rising core is very close, the enclosing blue/green
   // plumes have appreciable width even while the central streak is narrow.
   float sprout=1.-smoothstep(.573,2.78,t);
+  vec3 beforeEddy=col;
   float eddy=sprout+.39*uKnot;
   if(eddy>.01) {
     vec2 c=vec2(x*6.31+.28*sin(8.*rise),y*.0073-t*.975);
@@ -106,6 +107,26 @@ void main() {
     vec3 glass=mix(vec3(.099,.081,1.013),vec3(.0,1.14,.681),.5+.47*sin(.32*phase+3.6*x));
     cool+=glass*(wall*.83+shell*.82)*foam*gate;
     cool+=vec3(.619,.116,.243)*sd(tx-.235*cos(.387*phase),.011)*gate;
+    // The sprouting plume fills the view from below. Retain the existing
+    // eddy around the rising filaments without washing out the bright core.
+    float nearFlow=sprout*(2.-sprout)*(1.-smoothstep(205.,480.,length(cameraPosition.xz)));
+    if(nearFlow>0.){
+      vec3 turnLight=col-beforeEddy;
+      float stream=x-.011*sin(phase*1.6+drift)-.027*(n-.5);
+      float rose=sd(stream-.218-.014*sin(phase*.74+1.28),.008);
+      float wisp=sd(stream+.147-.062*drift,.034+.016*thread);
+      float limb=smoothstep(.145,.416,abs(x))*(1.-smoothstep(.53,.87,abs(x)));
+      vec3 veil=cool*vec3(.235,.60,.96);
+      veil+=vec3(.013,.57,1.17)*wisp*(.55+fine);
+      veil+=vec3(.445,.038,.182)*rose*gate;
+      veil+=turnLight*vec3(.47,1.76,1.16)*(.245+.43*n)*(.13+1.63*gate);
+      veil+=vec3(.012,.864,.623)*limb*gate*.087*pulse;
+      float haze=sd(abs(stream)-.41,.42)*(.14+.86*n);
+      veil+=vec3(.001,.064,.098)*haze*(.51+gate);
+      veil+=vec3(.008,.198,.566)*sd(stream+.21,.095)*(.19+foam)
+           +vec3(.0,.417,.175)*sd(stream-.54+.14*hue.x,.095)*(.1+1.32*fine)*pulse;
+      cool=mix(cool,veil,nearFlow);
+    }
     cool*=1.-.55*open;
     col=mix(col,cool,uAscentPhase*uShaftGain*(1.-.73*uGoldShaft));
   }

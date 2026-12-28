@@ -52,9 +52,11 @@ void main(){
   coverage*=.216+.656*smoothstep(.19,.64,abs(eye.y));
   coverage*=(1.-.51*bank)*(.51+.91*group-.42*vapour);
   float density=weight*coverage*(.54+.34*seed+.22*compress);
+  // Even the most opaque texel of this roll fails the alpha test.
+  if(density<.0035)gl_Position=vec4(0.,0.,2.,1.);
   float tile=floor(16.*seed);
   vTile=vec2(mod(tile,4.),floor(tile*.25));
-  vUv=uv;
+  vUv=.5+position.xy;
   vRoll=vec4(phase,seed,density,compress);
   vLight=vec4(clamp(.5+.5*nearBank,0.,1.),roll,vapour,tail);
 }

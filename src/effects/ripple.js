@@ -235,8 +235,12 @@ void main(){
 export function firstRipple({s,scene,valley,clouds},broad){
   const [u,set]=lightsFor(s,'axis aureole expansion cathedral curvature draw outwash')
   u.uRelief=U(valleyRelief([valley.rock,scene.getObjectByName('航路近峰')]))
-  const bank=valleyClouds(scene,u,clouds.atlas)
-  const ring=sheet(scene,'青环扫过群山',u,swell,edge,288,46,43)
+  const updateBank=valleyClouds(scene,u,clouds.atlas)
+  const columns=288,rows=46,stride=6*columns
+  const ring=sheet(scene,'青环扫过群山',u,swell,edge,columns,rows,43)
+  // The innermost row stays below .107 even at maximum bend. The
+  // fragment mask starts at .132. Preserve the leading index order.
+  ring.geometry.setDrawRange(0,(rows-1)*stride)
   const shell=sheet(scene,'青蓝弧顶',u,swell,edge,93,64,42,{DOME:1})
   const foam=strips(scene,'上卷的灵浪',u,spray,haze,183,74,13195,44)
   const over=broad.ribbons('绕峰上掠的青气',u,roots,radiance,148,84,51816,45,(_,b,i)=>b.getW(i)>=.324)
@@ -251,7 +255,7 @@ export function firstRipple({s,scene,valley,clouds},broad){
     over.visible=e.outwash>.001
     glare(ledge,0x62ffcc,e.outwash*.106,463,.092,1.693)
     ring.visible=e.aureole>.001
-    bank.visible=ring.visible
+    updateBank(ring.visible)
     shell.visible=e.cathedral>.001
     foam.visible=e.draw>.013||ring.visible||shell.visible
   }

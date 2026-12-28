@@ -1,5 +1,6 @@
 import {lightsFor,sheet,strips,poolOfLight} from './light.js'
-import {V,smooth} from '../scene/math.js'
+import {U,V,smooth} from '../scene/math.js'
+import {valleyRelief} from './valleyRelief.js'
 import roots from '../shaders/runoff.vert.glsl?raw'
 import radiance from '../shaders/runoff.frag.glsl?raw'
 import front from '../shaders/valleyFront.glsl?raw'
@@ -9,6 +10,10 @@ uniform float uRimGain;
 uniform float uExpansion,uCurvature,uClock,uAxis;
 varying vec3 vLocal;
 varying float vCos;
+#ifndef DOME
+  uniform sampler2D uRelief;
+  varying vec3 vSlope;
+#endif
 void main(){
   float a=uv.x*6.283185;
   vec2 unit=vec2(cos(a),sin(a));
@@ -34,6 +39,20 @@ void main(){
     float ridge=1.-smoothstep(.0,.114,abs(sk+.02));
     float curl=sn(unit*18.3+vec2(-.41,.26)*uClock);
     y+=uRimGain*uValleyFront.y*ridge*(.04+.586*curl*curl);
+    // Fold the inner shoulder above the lip. Viewed across the valley,
+    // this gives the wave a real cross section even at a grazing angle.
+    vec3 rock=textureLod(uRelief,.5+xz/5632.,0.).rgb;
+    vec2 slope=(rock.gb*255.-128.)/127.;
+    float bank=smoothstep(-211.,74.,768.*rock.r-y);
+    vSlope=vec3(dot(slope,vec2(-unit.y,unit.x)),dot(slope,unit),bank);
+    float roll=1.-smoothstep(.0,.171,abs(sk+.071));
+    float body=roll*(1.-smoothstep(-.063,.004,sk));
+    float face=smoothstep(-.012,.047,sk)*(1.-smoothstep(.051,.097,sk));
+    float high=sn(13.*unit+vec2(.32,-.46)*uClock+theta);
+    float climb=bank*(.31+.69*max(.0,vSlope.y));
+    float height=body*(.105+.38*high+.24*curl*curl)-face*.212;
+    height+=climb*(.14*ridge+.32*roll);
+    y+=uValleyFront.y*uRimGain*smoothstep(137.,431.,uValleyFront.x)*height;
     vec3 p=vec3(xz.x,y,xz.y);
     vec3 normal=vec3(0.,1.,0.);
     vLocal=p;
@@ -47,6 +66,9 @@ uniform float uRimGain,uRimWidth;
 uniform float uAureole,uCathedral,uClock,uExpansion;
 varying vec3 vLocal;
 varying float vCos;
+#ifndef DOME
+  varying vec3 vSlope;
+#endif
 void main(){
   #ifdef DOME
     vec3 p=vLocal;
@@ -98,15 +120,21 @@ void main(){
     float w=sn(vLocal.xz*.023-.347*t);
     // Turbulent filaments stretch inward. Vary the number of bright
     // striations, rather than extruding an unbroken white circumference.
-    float strand=sn(radial*68.+vec2(2.4*(s-.5)-3.1*d,.27*t-6.6*d+1.37*w));
+    vec2 tangent=vec2(-radial.y,radial.x);
+    float depthIn=smoothstep(-.014,.263,-d);
+    float split=vSlope.x*(.38+.62*vSlope.z);
+    float swirl=sn(radial*23.+vec2(d*12.+1.7*s,.47*t+6.4*d));
+    vec2 path=radial+tangent*(.109*depthIn*split+.067*(s-.5)+.22*d*(swirl-.5));
+    vec3 strokes=n3(48.*path+vec2(1.13*d-.23*t,-2.73*d+.41*t));
+    float strand=sn(path*77.+vec2(1.21*(s-.5)-3.1*d,.27*t-6.6*d+.89*w));
     float eddy=smoothstep(.16,.83,.67*breakup+.33*k);
     float crest=d+.019*(s-.48)+.005*(strand-.55);
     // An oblique view compresses the radial band. Preserve the brightness
     // of the thick front without drawing it over foreground rock.
     float low=(1.-smoothstep(.09,.34,abs(vCos)))*(1.-.83*remote);
     low*=1.-smoothstep(86.53,88.71,uClock);
-    float width=.00371*uRimWidth*(.53+1.22*k)*(1.+.69*low);
-    float rim=sd(crest,width+pixel)*width/(width+pixel)+.19*sd(crest,.021*uRimWidth);
+    float width=.0043*uRimWidth*(.59+1.21*k)*(1.+1.17*low);
+    float rim=sd(crest,width+pixel)*width/(width+pixel)+.22*sd(crest,.024*uRimWidth);
     float trail=(1.-smoothstep(-.21,.019,d))*smoothstep(.151,.726,r);
     float mist=smoothstep(.254,.831,breakup+.186*(w-.5));
     float rip=sd(crest+.024+.087*w,.011)*mist;
@@ -116,11 +144,24 @@ void main(){
     float scatter=.038+1.05*smoothstep(.264,.758,breakup+.36*(s-.46));
     float grazing=smoothstep(.016,.17,abs(vCos));
     float lip=(.76+.22*remote)*(.69+.31*grazing)*(.53+.77*k);
-    float foam=sd(crest+.019+.074*strand*strand,.014+.026*eddy);
-    float light=(rim*1.65+.31*rip)*lip*scatter;
-    light+=low*(rim*3.12+sd(crest,.023)*.64)*(.41+.71*scatter)*(.48+.84*k);
-    light+=foam*(.028+.436*eddy)*(.12+strand*strand+.55*k*k);
-    light+=sd(d,.084)*(.061+.62*s*s)*(.45+.73*mist)+soft;
+    // Irregular crests break into broad jade fans, then into smaller
+    // trailing veins. Flow around a buttress, thin in its lee.
+    float surge=smoothstep(.31,.86,strokes.x+.36*(strand-.5)+.46*(s-.5));
+    float foam=sd(crest+.023+.086*strand*strand,.016+.023*eddy);
+    float billow=sd(crest+.021+.031*(strokes.y-.5),.024+.028*surge);
+    float feather=sd(crest+.052+.083*swirl+.069*(strand-.5),.016+.039*strokes.x);
+    float vein=sd(strokes.z+.27*(strand-.5)+.34*(w-.5)-.519,.051+.73*pixel);
+    float rift=smoothstep(.295,.752,.46*s+.32*breakup+.22*swirl+.26*(w-.5));
+    float light=(rim*1.47+.28*rip)*lip*scatter;
+    light+=low*(rim*2.48+sd(crest,.033)*.82)*(.44+.66*scatter)*(.48+.84*k);
+    light+=foam*(.027+.445*eddy)*(.17+strand*strand+.51*k*k);
+    light+=sd(d,.084)*(.061+.42*s*s)*(.45+.73*mist)+.57*soft;
+    float brush=billow*(.046+.44*surge+.18*vein)*(.39+.57*mist+.38*low);
+    brush+=feather*(.013+.37*surge*surge+.23*vein*surge)*(.31+.85*eddy);
+    light+=brush*(.17+.87*rift);
+    float pool=smoothstep(.12,.78,swirl+.36*(strokes.y-.5));
+    light*=mix(.57+.53*rift+.22*surge,.21+.93*pool,.79*depthIn);
+    light*=1.+vSlope.z*(.36*max(0.,vSlope.y)-.62*max(0.,-vSlope.y));
     float silhouette=1.-.87*smoothstep(.019,.081,pixel);
     float disperse=1.-.74*smoothstep(87.24,89.51,uClock);
     // On the far bank the line of sight crosses the windblown interior.
@@ -129,8 +170,12 @@ void main(){
     float air=smoothstep(.332,.781,.58*breakup+.254*k+.289*strand-.24*(w-.5));
     float fold=1.-smoothstep(.0037,.018,pixel);
     float through=mix(1.,.064+.697*air*air*(.23+.77*fold),lee);
+    through*=1.-.69*remote*smoothstep(.002,.017,pixel);
+    through*=1.-.58*remote*depthIn;
     float alpha=uAureole*mask*uRimGain*light*silhouette*disperse*through;
-    vec3 color=mix(vec3(.005,.624,.311),vec3(.216,1.38,1.17),.52*s+.23*breakup+.18*rim);
+    float pearl=clamp(.14*s+.11*breakup+.64*rim+.18*foam+.091*vein,0.,1.);
+    vec3 color=mix(vec3(.004,.639,.227),vec3(.26,1.32,1.089),pearl);
+    color.b+=.26*strokes.y*surge;
   #endif
   gl_FragColor=vec4(color,alpha);
 }`
@@ -183,9 +228,10 @@ void main(){
   float mask=ribbon(w,1.)*(.042+3.79*pow(n,3.61));
   gl_FragColor=vec4(vTint,mask*p*vSet.w);
 }`
-export function firstRipple({s,scene},broad){
+export function firstRipple({s,scene,valley},broad){
   const [u,set]=lightsFor(s,'axis aureole expansion cathedral curvature draw outwash')
-  const ring=sheet(scene,'青环扫过群山',u,swell,edge,192,38,43)
+  u.uRelief=U(valleyRelief([valley.rock,scene.getObjectByName('航路近峰')]))
+  const ring=sheet(scene,'青环扫过群山',u,swell,edge,288,46,43)
   const shell=sheet(scene,'青蓝弧顶',u,swell,edge,93,64,42,{DOME:1})
   const foam=strips(scene,'上卷的灵浪',u,spray,haze,183,74,13195,44)
   const over=broad.ribbons('绕峰上掠的青气',u,roots,radiance,148,84,51816,45,(_,b,i)=>b.getW(i)>=.324)

@@ -24,8 +24,9 @@ void main(){
   float alpha=0., lit=0., depth=0.;
   float dt=14.-uHigh*5.;
   // Both bounds are uniform for the whole march, including the lee.
-  float inner=max(0.,uValleyFront.x-4.8*uValleyFront.y);
-  float outer=uValleyFront.x+2.6*uValleyFront.y;
+  float inner=max(0.,uValleyFront.x-6.4*uValleyFront.y);
+  float outer=uValleyFront.x+5.*uValleyFront.y;
+  float quiet=.79*smoothstep(.0,.48,uValleyFront.z*uWakeGain);
   for(int i=0;i<46;i++){
     if(t>=stopAt)break;
     float ds=min(dt,stopAt-t);
@@ -40,10 +41,20 @@ void main(){
       vec3 world=uOrigin+at*ray;
       float r2=dot(world.xz,world.xz);
       if(r2>=inner*inner&&r2<=outer*outer){
+        // Only the steep leading bank amplifies inter-ray jitter into
+        // a visible grid. Pull these samples toward the step centre.
+        // Keep the step count and depth termination identical.
+        float offset=(sqrt(r2)-uValleyFront.x)/uValleyFront.y;
+        float focus=1.-smoothstep(2.46,5.68,abs(offset+.71));
+        float shift=quiet*focus*(.5-hash)*(10.+.164*ds);
+        at=clamp(at+shift,t,t+ds);
+        h=uOrigin.y+at*ray.y;
+        world=uOrigin+at*ray;
+        p=uvw+at*stepRay;
         wake=frontWake(world);
         // Backtrace through the rolling bank. The low side is pushed
         // out, the top curls back and a weaker eddy fills the hollow.
-        vec2 radial=world.xz/max(1.,sqrt(r2));
+        vec2 radial=world.xz/max(1.,length(world.xz));
         float above=clamp((h-uValleyFront.w)/133.,-1.,1.);
         float tilt=dot(radial,vec2(.54,-.84));
         float lift=(98.+19.*tilt)*wake.x-51.*wake.y;

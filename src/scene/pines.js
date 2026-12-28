@@ -172,7 +172,7 @@ export function forest(scene,s,places){
           float wave=uValleyFire.y*exp(-.0036*abs(axial-uValleyFire.x));
           float glow=uValleyFire.z*exp(-axial*.0014);
           col+=(glow*.39+wave*.24)*mix(vec3(.043,1.,.513),uFlashColor,.39)*tex.g*(.7+.6*vTint.y);
-          float needles=tex.g*(1.21+2.5*tex.g)*(.17+1.29*vTint.y);
+          float needles=tex.g*(2.73+2.2*tex.g)*(.12+1.55*vTint.y);
           col+=mix(vec3(.049,1.19,.582),vec3(.45,1.61,.49),smoothstep(.039,.223,tex.g))*vCatch*needles;
         }
         gl_FragColor=vec4(col,1.);

@@ -142,6 +142,14 @@ export function granite(s) {
             vec3 tint=mix(vec3(.041,.79,1.03),vec3(.213,1.16,.371),moss);
             vec3 catchLight=tint*grain*(.013+1.87*incidence*incidence+.46*shoulder+1.17*contour);
             catchLight+=vec3(.54,.94,.72)*glint*(shoulder*(.29+.76*facing*facing)+.47*contour);
+            // A small amount of diffuse light scatters from the cloud
+            // at the foot of a crag, lower and greener than the wet glint.
+            float altitude=vCliff.y-uValleyFront.w;
+            float flecks=73.*(flake-.5)+29.*(notch-.5)+109.*(boulder-.5);
+            float skirt=1.-smoothstep(13.,181.,abs(altitude+flecks-29.));
+            float scatter=(.021+.213*skirt*(.38+.62*grain));
+            scatter*=.22+.78*smoothstep(-.63,.12,slopeToLight);
+            catchLight+=vec3(.044,.95,.37)*scatter*(.13+.57*grout+.28*notch)*(.52+.48*facing);
             outgoingLight+=wash*catchLight;
           }
         }

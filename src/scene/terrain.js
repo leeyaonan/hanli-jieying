@@ -132,8 +132,8 @@ export function granite(s) {
           outgoingLight+=ledges*(glow*.361+wave*.192)*mix(vec3(.043,1.,.547),uFlashColor,.483);
           // The lip catches wet facets and the upper edges of ledges.
           // Keep the same seams as the underlying rock even in the glare.
-          float wash=frontLight(vCliff);
-          if(wash>0.){
+          vec2 reflection=frontReflections(vCliff,true);
+          if(reflection.x+reflection.y>0.){
             float shoulder=smoothstep(.0,.54,incidence)*(.35+.65*vSun);
             float facing=1.-abs(dot(normal,normalize(vViewPosition)));
             float contour=smoothstep(-.36,.11,slopeToLight)*facing*facing*(.46+.54*vSun);
@@ -150,7 +150,12 @@ export function granite(s) {
             float scatter=(.021+.213*skirt*(.38+.62*grain));
             scatter*=.22+.78*smoothstep(-.63,.12,slopeToLight);
             catchLight+=vec3(.044,.95,.37)*scatter*(.13+.57*grout+.28*notch)*(.52+.48*facing);
-            outgoingLight+=wash*catchLight;
+            outgoingLight+=reflection.x*catchLight;
+            // Only the exposed, inward-facing ledges catch the softer
+            // return. Tint their own rock and moss without filling cracks.
+            float rise=.16+.84*smoothstep(8.,153.,altitude+.34*flecks);
+            float spread=smoothstep(-.20,.44,slopeToLight)*(.61+.39*notch);
+            outgoingLight+=reflection.y*rise*spread*catchLight*vec3(.18,.34,.14);
           }
         }
         #include <opaque_fragment>`)

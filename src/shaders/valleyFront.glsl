@@ -26,20 +26,27 @@ vec2 frontWake(vec3 world){
   return vec2(bank,hollow)*lift*(1.-smoothstep(159.,403.,z));
 }
 
-// Only the travelling edge supplies this extra light. The existing broad
-// bounce remains a low-frequency fill before and after the crossing.
+// x: wet glint on the lip. y: diffuse light from the trailing mist.
+// Both use the same world-space radius, envelope and height limits.
 uniform float uCliffGain;
-float frontLight(vec3 world){
-  if(uValleyFront.z*uCliffGain<=0.)return 0.;
+vec2 frontReflections(vec3 world,bool rock){
+  if(uValleyFront.z*uCliffGain<=0.)return vec2(0.);
   float h=abs(world.y-uValleyFront.w);
-  if(world.y<=34.||h>=499.)return 0.;
+  if(world.y<=34.||h>=499.)return vec2(0.);
   float r=length(world.xz);
-  // Include the full range of bends before rejecting an unlit slope.
-  if(abs(r-uValleyFront.x)>3.07*uValleyFront.y+.018*uValleyFront.x)return 0.;
-  float x=(r-frontRadius(world.xz/max(.1,r)))/uValleyFront.y;
-  // A sharp glint at x=0 with a short, softer falloff in the spray.
-  // Measure both sides in shoulder widths, including on a seek.
+  float d=r-uValleyFront.x,w=uValleyFront.y,bend=.018*uValleyFront.x;
+  const float reach=8.8;
+  if(d>3.07*w+bend||d< -(rock?reach:3.07)*w-bend)return vec2(0.);
+  float x=(r-frontRadius(world.xz/max(.1,r)))/w;
   float pulse=exp(-abs(x)*(x>0.?1.39:1.084))*(1.-smoothstep(1.17,3.07,abs(x)));
   float height=smoothstep(34.,197.,world.y)*(1.-smoothstep(173.,499.,h));
-  return pulse*height*uValleyFront.z*uCliffGain;
+  if(!rock)return vec2(pulse*height*uValleyFront.z*uCliffGain,0.);
+  float gain=height*uValleyFront.z*uCliffGain;
+  float glint=1.-smoothstep(.05,.43,abs(x));
+  float wet=pulse*(1.-.56*smoothstep(0.,.74,-x));
+  float fill=(1.-pulse)*step(x,0.)*(1.-smoothstep(0.,reach,-x));
+  return vec2(wet*(1.+.21*glint),fill)*gain;
+}
+float frontLight(vec3 world){
+  return frontReflections(world,false).x;
 }

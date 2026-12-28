@@ -1,7 +1,7 @@
 uniform sampler2D uBankAtlas,uSalt;
 varying vec2 vUv,vTile;
 varying vec4 vRoll;
-varying vec2 vLight;
+varying vec4 vLight;
 void main(){
   vec2 xy=vUv-.5;
   float phase=vRoll.x,seed=vRoll.y;
@@ -19,5 +19,7 @@ void main(){
   vec3 shade=mix(vec3(.014,.021,.027),vec3(.32,.349,.34),light*light);
   shade+=vec3(.062,.54,.38)*reflected*(.34+top)*(1.-.51*vLight.x);
   shade+=vec3(.168,.182,.177)*rim*rim;
-  gl_FragColor=vec4(shade,min(.88,alpha));
+  float gleam=vLight.z*(vRoll.w+.76*vLight.w)*(.13+.67*rim+.26*top);
+  shade+=vec3(.048,.57,.361)*gleam;
+  gl_FragColor=vec4(shade,min(.89,alpha));
 }

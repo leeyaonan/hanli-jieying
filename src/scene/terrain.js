@@ -124,16 +124,26 @@ export function granite(s) {
         if(uValleyFire.y+uValleyFire.z>.001){
           vec3 fromAxis=vec3(-vCliff.x,665.-vCliff.y,-vCliff.z);
           float axial=length(fromAxis.xz);
-          float incidence=max(.0,dot(normal,mat3(viewMatrix)*normalize(fromAxis)));
+          float slopeToLight=dot(normal,mat3(viewMatrix)*normalize(fromAxis));
+          float incidence=max(.0,slopeToLight);
           float wave=uValleyFire.y*exp(-.0036*abs(axial-uValleyFire.x));
           float glow=uValleyFire.z*exp(-axial*.00136);
           float ledges=(.117+incidence*.843)*(.233+grout*1.02)*(.536*moss+.211+flake*.863);
           outgoingLight+=ledges*(glow*.361+wave*.192)*mix(vec3(.043,1.,.547),uFlashColor,.483);
-          // Wet, broken faces catch the lip. Leave fissures in the shade.
-          float wash=frontLight(vCliff)*(.018+incidence*incidence*1.51);
-          float grain=(.19+grout*.81)*(.17+.84*flake+.33*notch);
-          vec3 tint=mix(vec3(.039,.834,.782),vec3(.112,1.02,.415),moss);
-          outgoingLight+=wash*grain*tint;
+          // The lip catches wet facets and the upper edges of ledges.
+          // Keep the same seams as the underlying rock even in the glare.
+          float wash=frontLight(vCliff);
+          if(wash>0.){
+            float shoulder=smoothstep(.0,.54,incidence)*(.35+.65*vSun);
+            float facing=1.-abs(dot(normal,normalize(vViewPosition)));
+            float contour=smoothstep(-.36,.11,slopeToLight)*facing*facing*(.46+.54*vSun);
+            float grain=(.136+.864*grout)*(.16+.87*flake+.51*notch);
+            float glint=smoothstep(.26,.84,.58*flake+.42*notch)*grout;
+            vec3 tint=mix(vec3(.041,.79,1.03),vec3(.213,1.16,.371),moss);
+            vec3 catchLight=tint*grain*(.013+1.87*incidence*incidence+.46*shoulder+1.17*contour);
+            catchLight+=vec3(.54,.94,.72)*glint*(shoulder*(.29+.76*facing*facing)+.47*contour);
+            outgoingLight+=wash*catchLight;
+          }
         }
         #include <opaque_fragment>`)
   }

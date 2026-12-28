@@ -126,7 +126,9 @@ export function scatterWoods(container,s,g,extra){
       varying float vOverfall,vSill,vCatch;
       void main(){
         vec3 p=iAnchor.xyz;
-        vCatch=frontLight(p)*(.16+.84*uv.y);
+        vec2 right=vec2(viewMatrix[0].x,viewMatrix[2].x);
+        float facing=dot(right,-p.xz)/max(1.,length(p.xz));
+        vCatch=frontLight(p)*(.11+.89*uv.y)*(.86+.97*position.x*facing);
         vSill=(1.-smoothstep(38.,229.,distance(p,vec3(348.,358.,678.))))*
            smoothstep(177.,367.,p.y)*(.16+.847*smoothstep(283.,383.,p.x-1.2*(p.z-706.)));
         vOverfall=exp(-.00477*distance(vec3(-427.,471.,548.),p));
@@ -161,7 +163,8 @@ export function scatterWoods(container,s,g,extra){
           smoothstep(75.,1380.,vData.y));
         float lit=clamp(.373+.714*gleam+.31*vData.w+.09*vData.x,.12,1.3);
         vec3 storm=colour*.266+shadow*lit;
-        storm+=vCatch*vec3(.042,.532,.218)*(.029+gleam)*vData.x;
+        vec3 tip=mix(vec3(.041,.68,.356),vec3(.28,1.26,.42),leaf.r);
+        storm+=tip*vCatch*(.021+gleam)*vData.x;
         storm+=uSummitLight*vSill*vec3(.026,.253,.073)*(.079+gleam*2.13)*vData.x*(.11+1.07*vData.w);
         storm+=uGorge*vOverfall*vec3(.007,.133,.087)*(.087+gleam*1.931)*vData.x*(.11+.89*vData.w);
         gl_FragColor=vec4(mix(colour,storm,uWeather),1.);

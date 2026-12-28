@@ -34,10 +34,12 @@ float frontLight(vec3 world){
   float h=abs(world.y-uValleyFront.w);
   if(world.y<=34.||h>=499.)return 0.;
   float r=length(world.xz);
-  // Beyond nine widths the irradiance is below 3e-7, even on the crest.
-  if(abs(r-uValleyFront.x)>9.*uValleyFront.y+.018*uValleyFront.x)return 0.;
+  // Include the full range of bends before rejecting an unlit slope.
+  if(abs(r-uValleyFront.x)>3.07*uValleyFront.y+.018*uValleyFront.x)return 0.;
   float x=(r-frontRadius(world.xz/max(.1,r)))/uValleyFront.y;
-  float pulse=exp(-abs(x)*1.69);
-  float height=smoothstep(34.,197.,world.y)*(1.-smoothstep(126.,499.,h));
+  // A sharp glint at x=0 with a short, softer falloff in the spray.
+  // Measure both sides in shoulder widths, including on a seek.
+  float pulse=exp(-abs(x)*(x>0.?1.39:1.084))*(1.-smoothstep(1.17,3.07,abs(x)));
+  float height=smoothstep(34.,197.,world.y)*(1.-smoothstep(173.,499.,h));
   return pulse*height*uValleyFront.z*uCliffGain;
 }

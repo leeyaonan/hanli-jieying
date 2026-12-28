@@ -134,7 +134,9 @@ export function forest(scene,s,places){
         vUv=(corner+vec2(mix(1.-uv.x,uv.x,step(0.,iType.w)),uv.y)*.998+.001)*.5;
         vTint=vec3(iType.y,uv.y,clamp(iRoot.w/34.,0.,1.));
         vDist=dist;vRoot=iRoot.xyz;
-        vCatch=frontLight(iRoot.xyz)*(.31+.69*uv.y);
+        // Favour the edge of the crown that faces the source.
+        float facing=dot(right.xz,-iRoot.xz)/max(1.,length(iRoot.xz));
+        vCatch=frontLight(iRoot.xyz)*(.14+.86*uv.y)*(.83+.89*position.x*facing);
         gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
       }`,
     fragmentShader:plume+`
@@ -170,7 +172,8 @@ export function forest(scene,s,places){
           float wave=uValleyFire.y*exp(-.0036*abs(axial-uValleyFire.x));
           float glow=uValleyFire.z*exp(-axial*.0014);
           col+=(glow*.39+wave*.24)*mix(vec3(.043,1.,.513),uFlashColor,.39)*tex.g*(.7+.6*vTint.y);
-          col+=vec3(.035,.684,.32)*vCatch*tex.g*tex.g*(.61+.71*vTint.y);
+          float needles=tex.g*(1.21+2.5*tex.g)*(.17+1.29*vTint.y);
+          col+=mix(vec3(.049,1.19,.582),vec3(.45,1.61,.49),smoothstep(.039,.223,tex.g))*vCatch*needles;
         }
         gl_FragColor=vec4(col,1.);
       }`

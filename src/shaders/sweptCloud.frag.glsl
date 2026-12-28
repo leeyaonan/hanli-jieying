@@ -6,6 +6,7 @@ void main(){
   vec2 xy=vUv-.5;
   float phase=vRoll.x,seed=vRoll.y;
   float d=dot(xy,xy);
+  if(d>=.245)discard;
   vec2 flow=texture2D(uSalt,(xy*5.3+vec2(49.*seed,.34*phase))/256.).rg-.5;
   flow+=.36*(texture2D(uSalt,(xy*16.3+vec2(.27*phase,71.*seed))/256.).rg-.5);
   vec2 curl=vec2(-xy.y,xy.x)*(.7-2.36*d)*(.61+.69*seed);

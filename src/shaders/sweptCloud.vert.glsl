@@ -49,7 +49,7 @@ void main(){
   float coverage=smoothstep(.52,1.27,distanceToEye/size);
   coverage*=.45+.55*smoothstep(-.77,.21,nearBank);
   // Grazing views cross more parcels. Limit the optical depth per roll.
-  coverage*=.26+.66*smoothstep(.19,.64,abs(eye.y));
+  coverage*=.216+.656*smoothstep(.19,.64,abs(eye.y));
   coverage*=(1.-.29*bank)*(.52+.87*group-.39*vapour);
   float density=weight*coverage*(.54+.34*seed+.22*compress);
   float tile=floor(16.*seed);

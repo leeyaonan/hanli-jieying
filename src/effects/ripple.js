@@ -51,8 +51,8 @@ void main(){
     float face=smoothstep(-.012,.047,sk)*(1.-smoothstep(.051,.097,sk));
     float high=sn(13.*unit+vec2(.32,-.46)*uClock+theta);
     float climb=bank*(.31+.69*max(.0,vSlope.y));
-    float height=body*(.105+.38*high+.24*curl*curl)-face*.212;
-    height+=climb*(.14*ridge+.32*roll);
+    float height=body*(.126+.427*high+.284*curl*curl)-face*.21;
+    height+=climb*(.23*ridge+.42*roll);
     y+=uValleyFront.y*uRimGain*smoothstep(137.,431.,uValleyFront.x)*height;
     vec3 p=vec3(xz.x,y,xz.y);
     vec3 normal=vec3(0.,1.,0.);
@@ -134,7 +134,7 @@ void main(){
     // of the thick front without drawing it over foreground rock.
     float low=(1.-smoothstep(.09,.34,abs(vCos)))*(1.-.83*remote);
     low*=1.-smoothstep(86.53,88.71,uClock);
-    float width=.0043*uRimWidth*(.59+1.21*k)*(1.+1.17*low);
+    float width=.0043*uRimWidth*(.59+1.21*k)*(1.+1.46*low);
     float rim=sd(crest,width+pixel)*width/(width+pixel)+.22*sd(crest,.024*uRimWidth);
     float trail=(1.-smoothstep(-.21,.019,d))*smoothstep(.151,.726,r);
     float mist=smoothstep(.254,.831,breakup+.186*(w-.5));
@@ -153,8 +153,8 @@ void main(){
     float feather=sd(crest+.052+.083*swirl+.069*(strand-.5),.016+.039*strokes.x);
     float vein=sd(strokes.z+.27*(strand-.5)+.34*(w-.5)-.519,.051+.73*pixel);
     float rift=smoothstep(.295,.752,.46*s+.32*breakup+.22*swirl+.26*(w-.5));
-    float light=(rim*1.47+.28*rip)*lip*scatter;
-    light+=low*(rim*2.48+sd(crest,.033)*.82)*(.44+.66*scatter)*(.48+.84*k);
+    float light=(rim*1.87+.32*rip)*lip*scatter;
+    light+=low*(rim*2.62+sd(crest,.04)*1.07)*(.44+.66*scatter)*(.48+.84*k);
     light+=foam*(.027+.445*eddy)*(.17+strand*strand+.51*k*k);
     light+=sd(d,.084)*(.061+.42*s*s)*(.45+.73*mist)+.57*soft;
     float brush=billow*(.046+.44*surge+.18*vein)*(.39+.57*mist+.38*low);
@@ -174,9 +174,12 @@ void main(){
     through*=1.-.69*remote*smoothstep(.002,.017,pixel);
     through*=1.-.58*remote*depthIn;
     float alpha=uAureole*mask*uRimGain*light*silhouette*disperse*through;
-    float pearl=clamp(.14*s+.11*breakup+.64*rim+.18*foam+.091*vein,0.,1.);
-    vec3 color=mix(vec3(.004,.639,.227),vec3(.26,1.32,1.089),pearl);
-    color.b+=.26*strokes.y*surge;
+    // Folded sheets can overlap at grazing angles. Keep a pale lip on
+    // the strongest crest without whitening the entire rolling shoulder.
+    alpha/=1.+low*(.045+.24*smoothstep(1100.,1570.,uValleyFront.x))*alpha;
+    float pearl=clamp(.112*s+.082*breakup+.78*rim+.15*foam+.059*vein,0.,1.);
+    vec3 color=mix(vec3(.004,.677,.187),vec3(.326,1.39,1.138),pearl);
+    color.b+=.227*strokes.y*surge;
   #endif
   gl_FragColor=vec4(color,alpha);
 }`

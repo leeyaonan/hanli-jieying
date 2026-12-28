@@ -41,10 +41,17 @@ void main(){
       float r2=dot(world.xz,world.xz);
       if(r2>=inner*inner&&r2<=outer*outer){
         wake=frontWake(world);
-        float lift=76.*wake.x-43.*wake.y;
+        // Backtrace through the rolling bank. The low side is pushed
+        // out, the top curls back and a weaker eddy fills the hollow.
+        vec2 radial=world.xz/max(1.,sqrt(r2));
+        float above=clamp((h-uValleyFront.w)/133.,-1.,1.);
+        float tilt=dot(radial,vec2(.54,-.84));
+        float lift=(98.+19.*tilt)*wake.x-51.*wake.y;
+        float carry=(54.-52.*above)*wake.x+(21.+32.*above)*wake.y;
+        float shear=tilt*(38.*wake.x-23.*wake.y);
         h-=lift;
         p.y-=lift*.00128;
-        p.xz-=world.xz*(.000681*(49.*wake.x+29.*wake.y)/max(1.,sqrt(r2)));
+        p.xz-=.000681*(radial*carry+vec2(-radial.y,radial.x)*shear);
       }
     }
     vec4 a=texture(uField,p);
@@ -56,7 +63,7 @@ void main(){
     float highBanks=smoothstep(8.,13.,uClock)*(1.-smoothstep(43.,53.,uClock));
     float amber=smoothstep(190.97,191.51,uClock)*(1.-smoothstep(192.25,192.714,uClock));
     float cut=.536-.039*amber+.213*thin+.295*low-cushion-.056*highBanks*smoothstep(121.,292.,h);
-    cut+=.208*wake.y-.12*wake.x;
+    cut+=.226*wake.y-(.127+.093*(a.g-.48))*wake.x;
     if(density>cut-.061){
       float cloud=smoothstep(-.061,.286,density-cut);
       float micro=texture(uField,p.zxy*10.51+vec3(uFlowTime*.00101)).r;
@@ -70,6 +77,7 @@ void main(){
       float overhead=smoothstep(103.,414.,h);
       float illumination=.098+.535*lightThrough+.358*overhead;
       illumination+=.121*(micro-.5)+.21*(.55-b.r);
+      illumination+=wake.x*(.11+.41*lightThrough+.21*overhead)-.057*wake.y;
       float stagger=extinction*(1.-alpha);
       float km=at*.001;
       lit+=stagger*illumination;

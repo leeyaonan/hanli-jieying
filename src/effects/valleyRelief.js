@@ -1,10 +1,18 @@
 import {DataTexture,LinearFilter,RGBAFormat} from 'three'
 import {saturate} from '../scene/math.js'
 
+const n=256,spacing=22,ceiling=768
+export const sampleRelief=`
+uniform sampler2D uRelief;
+vec3 valleySlope(vec2 xz){
+  vec3 t=textureLod(uRelief,.5+xz/${n*spacing}.,0.).rgb;
+  return vec3(t.r*${ceiling}.,(t.gb*255.-128.)/127.);
+}
+`
+
 // A coarse, fixed map of the actual summits. Read the unpartitioned positions
 // once, before culling/LOD. This field bends the flow, never the mountain.
 export function valleyRelief(rocks){
-  const n=256, spacing=22
   const height=new Float32Array(n*n),bank=new Float32Array(n*n)
   for(const mesh of rocks){
     const p=mesh?.geometry?.attributes.position
@@ -37,7 +45,7 @@ export function valleyRelief(rocks){
   const pixels=new Uint8Array(n*n*4)
   inside(2,k=>{
     const slope=d=>Math.round(127*Math.max(-1,Math.min(1,(bank[k+d]-bank[k-d])/185)))+128
-    pixels[4*k]=255*saturate(bank[k]/768)
+    pixels[4*k]=255*saturate(bank[k]/ceiling)
     pixels[4*k+1]=slope(1)
     pixels[4*k+2]=slope(n)
     pixels[4*k+3]=255

@@ -1,6 +1,7 @@
 import {lightsFor,sheet,strips,poolOfLight} from './light.js'
 import {U,V,smooth} from '../scene/math.js'
-import {valleyRelief} from './valleyRelief.js'
+import {valleyRelief,sampleRelief} from './valleyRelief.js'
+import {valleyClouds} from './valleyClouds.js'
 import roots from '../shaders/runoff.vert.glsl?raw'
 import radiance from '../shaders/runoff.frag.glsl?raw'
 import front from '../shaders/valleyFront.glsl?raw'
@@ -11,7 +12,7 @@ uniform float uExpansion,uCurvature,uClock,uAxis;
 varying vec3 vLocal;
 varying float vCos;
 #ifndef DOME
-  uniform sampler2D uRelief;
+  ${sampleRelief}
   varying vec3 vSlope;
 #endif
 void main(){
@@ -41,9 +42,9 @@ void main(){
     y+=uRimGain*uValleyFront.y*ridge*(.04+.586*curl*curl);
     // Fold the inner shoulder above the lip. Viewed across the valley,
     // this gives the wave a real cross section even at a grazing angle.
-    vec3 rock=textureLod(uRelief,.5+xz/5632.,0.).rgb;
-    vec2 slope=(rock.gb*255.-128.)/127.;
-    float bank=smoothstep(-211.,74.,768.*rock.r-y);
+    vec3 rock=valleySlope(xz);
+    vec2 slope=rock.yz;
+    float bank=smoothstep(-211.,74.,rock.x-y);
     vSlope=vec3(dot(slope,vec2(-unit.y,unit.x)),dot(slope,unit),bank);
     float roll=1.-smoothstep(.0,.171,abs(sk+.071));
     float body=roll*(1.-smoothstep(-.063,.004,sk));
@@ -228,9 +229,10 @@ void main(){
   float mask=ribbon(w,1.)*(.042+3.79*pow(n,3.61));
   gl_FragColor=vec4(vTint,mask*p*vSet.w);
 }`
-export function firstRipple({s,scene,valley},broad){
+export function firstRipple({s,scene,valley,clouds},broad){
   const [u,set]=lightsFor(s,'axis aureole expansion cathedral curvature draw outwash')
   u.uRelief=U(valleyRelief([valley.rock,scene.getObjectByName('航路近峰')]))
+  const bank=valleyClouds(scene,u,clouds.atlas)
   const ring=sheet(scene,'青环扫过群山',u,swell,edge,288,46,43)
   const shell=sheet(scene,'青蓝弧顶',u,swell,edge,93,64,42,{DOME:1})
   const foam=strips(scene,'上卷的灵浪',u,spray,haze,183,74,13195,44)
@@ -246,6 +248,7 @@ export function firstRipple({s,scene,valley},broad){
     over.visible=e.outwash>.001
     glare(ledge,0x62ffcc,e.outwash*.106,463,.092,1.693)
     ring.visible=e.aureole>.001
+    bank.visible=ring.visible
     shell.visible=e.cathedral>.001
     foam.visible=e.draw>.013||ring.visible||shell.visible
   }

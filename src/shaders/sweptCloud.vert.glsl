@@ -1,0 +1,53 @@
+attribute vec4 aParcel;
+varying vec2 vUv,vTile;
+varying vec4 vRoll;
+varying vec2 vLight;
+void main(){
+  vec2 home=aParcel.xy;
+  float seed=aParcel.z,scale=aParcel.w;
+  vec2 normal=normalize(home),side=vec2(-normal.y,normal.x);
+  // Follow the displacement of a cloud parcel as the wave overtakes it.
+  // The initially still bank accelerates, turns up and curls back down.
+  float w=uValleyFront.y;
+  float x=frontDistance(home)/w;
+  float roll=smoothstep(-2.6,1.12,-x);
+  float live=smoothstep(-4.5,-1.33,x)*(1.-smoothstep(2.18,5.46,x));
+  float weight=live*uValleyFront.z*uWakeGain;
+  if(weight<=.001){
+    gl_Position=vec4(0.,0.,2.,1.);
+    vUv=vTile=vLight=vec2(0.);vRoll=vec4(0.);
+    return;
+  }
+  vec3 rock=valleySlope(home);
+  vec2 slope=rock.yz;
+  float bank=smoothstep(-197.,91.,rock.x-uValleyFront.w);
+  float phase=4.86*roll+1.47*seed;
+  float compress=1.-smoothstep(.07,2.31,abs(x-.22));
+  float push=roll*(1.76+.49*scale)+.33*sin(phase);
+  float shear=-dot(slope,side)*bank+.43*cos(phase);
+  vec2 pos=home+w*(normal*push+side*shear*roll);
+  float up=compress*(.36+2.16*seed*seed+1.23*bank)+.54*roll*sin(phase-1.77);
+  float y=uValleyFront.w-164.+w*up+108.*scale;
+  vec3 center=vec3(pos.x,y,pos.y);
+  vec3 view=cameraPosition-center;
+  float distanceToEye=length(view);
+  vec3 eye=view/max(.1,distanceToEye);
+  float nearBank=dot(eye.xz,normal);
+  float size=(153.+318.*scale)*(.91+.21*compress);
+  float tall=size*(.46+.27*seed+.12*compress+.22*abs(eye.y));
+  vec2 p=position.xy*vec2(size,tall);
+  vec4 at=viewMatrix*vec4(center,1.);
+  at.xy+=p;
+  gl_Position=projectionMatrix*at;
+  float coverage=smoothstep(.52,1.27,distanceToEye/size);
+  coverage*=.45+.55*smoothstep(-.77,.21,nearBank);
+  // Grazing views cross more parcels. Limit the optical depth per roll.
+  coverage*=.31+.71*smoothstep(.17,.61,abs(eye.y));
+  coverage*=1.-.34*bank;
+  float density=weight*coverage*(.54+.34*seed+.22*compress);
+  float tile=floor(16.*seed);
+  vTile=vec2(mod(tile,4.),floor(tile*.25));
+  vUv=uv;
+  vRoll=vec4(phase,seed,density,compress);
+  vLight=vec2(clamp(.5+.5*nearBank,0.,1.),roll);
+}

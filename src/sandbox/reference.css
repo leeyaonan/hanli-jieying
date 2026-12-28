@@ -1,0 +1,61 @@
+/* Both views use the same 16:9 aperture. Keep labels outside the images. */
+.comparing{
+  --frame-w:min(calc(50vw - 4px),calc((100vh - 246px)*16/9));
+  --frame-h:calc(var(--frame-w)*9/16);
+  --top:calc(50% - var(--frame-h)/2 - 4px);
+  --left:calc(50% + 4px);
+  --world-top:var(--top);
+  --labels:41px;
+}
+#reference{position:fixed;background:#071415}
+#reference video{display:block;width:100%;height:100%;object-fit:contain}
+.comparing :is(#reference,#world){
+  width:var(--frame-w);height:var(--frame-h);
+  top:var(--top);bottom:auto;left:auto;right:calc(50% + 4px)
+}
+.comparing #world{left:var(--left);top:var(--world-top);right:auto}
+#reference .ref-controls,.ref-model{
+  position:absolute;display:flex;align-items:center;gap:8px;
+  left:6px;top:calc(-1*var(--labels));height:calc(var(--labels) - 5px);
+  color:#eee3c8;padding:3px;font-size:12px
+}
+#reference .ref-controls button{padding:5px 8px;border:0;background:none;font-size:inherit}
+#reference button[aria-pressed=true]{background:var(--gold);color:#122020}
+#reference .ref-time{margin:0 6px 0 0;font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.ref-model{display:none;padding:0 12px;pointer-events:none}
+.comparing .ref-model{display:flex;left:var(--left);top:calc(var(--world-top) - var(--labels))}
+#reference.clean .ref-controls{display:none}
+#reference :is(.ref-status,.choose-file){position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--gold);font-size:13px;white-space:nowrap}
+#reference .choose-file{top:calc(50% + 39px)}
+.comparing .buttons button[aria-pressed=true]{border-color:#e0ca9c91;color:#f0deaf}
+@media(max-aspect-ratio:11/10){
+  .comparing{
+    --frame-w:min(100vw,calc((100vh - 272px)*8/9));
+    --left:calc(50% - var(--frame-w)/2);
+    --top:calc(50% - var(--frame-h) - 24px);
+    --world-top:calc(50% + 20px)
+  }
+  .comparing #reference{left:var(--left);right:auto}
+}
+@media(max-width:790px){
+  .hud:has(#compare:not([hidden])) header>div:first-child{display:none}
+  .hud:has(#compare:not([hidden])) .buttons{width:100%;gap:3px}
+  .hud:has(#compare:not([hidden])) header{padding-inline:10px}
+  .hud:has(#compare:not([hidden])) .buttons button{padding:6px 7px;font-size:12px}
+}
+@media(max-height:660px){
+  .comparing{--labels:31px}
+  .comparing header{padding:8px 12px 0}
+  .comparing footer{padding:20px 14px 8px}
+  .comparing .meta{display:none}
+  #reference .ref-controls button{padding:4px 7px}
+}
+@media(max-height:660px) and (max-aspect-ratio:11/10){
+  .comparing{--frame-w:min(100vw,calc((100vh - 207px)*8/9));--top:calc(50% - var(--frame-h) - 18px);--world-top:calc(50% + 16px)}
+}
+@media(max-height:530px) and (min-aspect-ratio:11/10){
+  .comparing{--frame-w:min(calc(50vw - 4px),calc((100vh - 142px)*16/9));--top:calc(50% - var(--frame-h)/2 + 12px)}
+  .comparing footer{padding:8px 14px 3px}
+  .comparing footer .info{display:none}
+}
+@media(max-width:380px){.hud:has(#compare:not([hidden])) .buttons button{padding:6px 4px}}

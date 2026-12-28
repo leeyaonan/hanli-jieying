@@ -25,6 +25,7 @@ export function delivery() {
         const lab = path.endsWith('/faxiang.html')
         const models = Object.values(bundle).filter(asset =>
           asset.type === 'asset' && asset.fileName.endsWith('.glb') &&
+          !asset.names.includes('hanli-head.glb') && // opt-in only, never delay original entry
           (!lab || asset.names.includes('faxiang.glb')))
         // Deterministic hints, starting with the largest transfer.
         models.sort((a,b) => b.source.length - a.source.length)

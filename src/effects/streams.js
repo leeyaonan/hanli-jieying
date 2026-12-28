@@ -46,6 +46,14 @@ export function spiritStreams(stage,params,model) {
     }
   }
   un.uBrow=U(V())
+  function readBrow(point){
+    if(face&&isFinite(best))face.localToWorld(face.getVertexPosition(bridge,point))
+    else point.copy(s.uFocus.value)
+  }
+  // Before the figure rises, the original streams retain the last visible
+  // brow. A backwards seek must not retain the optional portrait's tilt.
+  let baseBrow
+  function rememberBrow(){readBrow(baseBrow??=V())}
   const surge=createSurge(stage,un)
   const glints=emitSurface(scene,model.meshes.find(m=>m.isSkinnedMesh),un)
   function layer(mode,n,order,wide=false) {
@@ -63,13 +71,11 @@ export function spiritStreams(stage,params,model) {
   }
   const layers=[[layer(0,118,50),layer(0,36,50,true)],[layer(1,216,51),layer(1,114,50,true)],
     [layer(2,256,51),layer(2,116,50,true)],[layer(3,96,48),layer(3,44,48,true)]]
-  return {sync(){updateUniforms(params.emanation,un,'uFx')},
+  return {rememberBrow,sync(){updateUniforms(params.emanation,un,'uFx')},
     update(a){
       const t=a.t
-      if(a.vis>.001){
-        if(face&&isFinite(best))face.localToWorld(face.getVertexPosition(bridge,un.uBrow.value))
-        else un.uBrow.value.copy(s.uFocus.value)
-      }
+      if(a.vis>.001)readBrow(un.uBrow.value)
+      else if(baseBrow)un.uBrow.value.copy(baseBrow)
       un.uInward.value=t<0?0:(1.-smooth(4.65,10.35,t))
       un.uOutward.value=pulse(17.89,19.42,20.96,25.2,t)
       un.uTide.value=pulse(42.03,45.8,48.93,53.04,t)

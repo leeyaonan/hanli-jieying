@@ -81,6 +81,22 @@ export async function manifestation(stage,params){
     bindings.push([mesh,z])
   }
   const streams=spiritStreams(stage,params,model)
+  let head
+  // The normal player and lab keep their original requests and shaders.
+  // Only an explicit opt-in requests the separate portrait asset.
+  if(new URLSearchParams(location.search).get('hanli')==='1'){
+    let timeout
+    try{
+      const request=import('./hanli.js').then(({prepareHead})=>prepareHead(model,un))
+      const limit=new Promise((_,reject)=>{
+        timeout=setTimeout(()=>reject(Error('韩立头模载入超时')),12000)
+      })
+      const prepared=await Promise.race([request,limit])
+      head=prepared.attach(bindings[0][1],[front,depth,ink])
+    }catch(error){
+      console.warn('韩立头模未载入，保留原版法相',error)
+    }finally{clearTimeout(timeout)}
+  }
   function sync(){updateUniforms(params.body,un);corona.sync();streams.sync()}
   function update(a,{weather=true}={}){
     const {motion}=a
@@ -104,7 +120,10 @@ export async function manifestation(stage,params){
     el.position.copy(s.uHero.value)
     corona.update(a)
     el.updateMatrixWorld(true)
+    head?.reset()
     if(el.visible)seek(clamp(gestureTime(motion),0,53.92),motion,a.t)
+    if(head&&el.visible)streams.rememberBrow()
+    head?.update(a)
     streams.update(a)
   }
   function render(mode,state){
@@ -116,10 +135,15 @@ export async function manifestation(stage,params){
     })
     scene.background=white
     for(const [m,z] of bindings){m.material=ink;z.visible=false}
-    stage.render({...state,silhouette:true})
-    for(const [m,z] of bindings){m.material=front;z.visible=true}
-    for(const item of hidden)item.visible=true
-    scene.background=prevBg
+    if(head)head.ink.value=1
+    try{
+      stage.render({...state,silhouette:true})
+    }finally{
+      if(head)head.ink.value=0
+      for(const [m,z] of bindings){m.material=front;z.visible=true}
+      for(const item of hidden)item.visible=true
+      scene.background=prevBg
+    }
   }
-  return {el,model,update,sync,render,uniforms:un}
+  return {el,model,update,sync,render,uniforms:un,head}
 }

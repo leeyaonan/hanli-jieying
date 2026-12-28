@@ -50,7 +50,7 @@ async function readModel(url,name,progress){
     }
   }
 }
-async function loadModel(url,name,progress){
+export async function loadModel(url,name,progress){
   const loader=await ready.catch(cause=>{
     throw new LoadError('DECODER','模型解码器加载失败',cause)
   })

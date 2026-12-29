@@ -110,6 +110,8 @@ try{
         await page.keyboard.press('c')
         await page.waitForSelector('#reference .choose-file',{visible:true})
         assert.equal(await page.$eval('#reference video',v=>v.hasAttribute('src')),false)
+        assert(await page.$eval('#overlay',el=>el.hidden))
+        assert.equal(await page.$('#reference canvas'),null)
         await page.waitForFunction(()=>document.querySelector('.ref-time').textContent==='12:34.20')
         await page.keyboard.down('Shift')
         await page.keyboard.press('ArrowRight')

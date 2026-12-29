@@ -120,6 +120,7 @@ function bind(){
       case 'KeyH':hud.hidden=!hud.hidden;panel.hidden=true;break
       case 'KeyR':$('#reset').click();break
       case 'KeyL':if(!referenceView?.switchLens())return;break
+      case 'KeyO':if(!referenceView?.switchOverlay())return;break
       case 'KeyC':if(!referenceView)return;referenceView.toggle();break
       case 'KeyX':if(!fx.head)return;$('#hanli').click();break
       case 'KeyJ':if(!fx.head?.enabled)return;$('#hair').click();break
@@ -154,7 +155,7 @@ async function addReference(){
   try{
     const {reference}=await import('./reference.js')
     const anchor=fx.head&&stage.scene.getObjectByName('Portrait_Skin')
-    referenceView=reference({hud,flags,anchor,reset,refresh(){
+    referenceView=reference({hud,flags,anchor,canvas,reset,refresh(){
       stage.resize()
       dirty=true
       if(qa&&referenceView)draw()

@@ -30,7 +30,7 @@ function cue(t,p2,paused){
   const cut=cuts.findLast(s=>s.start<=at)
   return {time:cut.time+(at-cut.start)*cut.rate+.0625,rate:cut.rate}
 }
-export function reference({flags,hud,anchor,reset,refresh}){
+export function reference({flags,hud,anchor,canvas,reset,refresh}){
   const mount=document.createElement('section')
   mount.id='reference'
   mount.hidden=true
@@ -40,6 +40,7 @@ export function reference({flags,hud,anchor,reset,refresh}){
       <button data-file="episode" title="按原片帧号定位">第 156 话</button>
       <button data-file="p2" title="按原项目剪辑时长估算位置">UP 主 P2</button>
       <span class="ref-time"></span>
+      <button id="overlay" hidden title="O 叠看同帧模型，按住 B 只看原片">叠看</button>
     </div>
     <div class="ref-status" hidden role="status"></div>
     <button class="choose-file" hidden>选择本地视频</button>
@@ -47,6 +48,48 @@ export function reference({flags,hud,anchor,reset,refresh}){
   const video=mount.querySelector('video'),pick=mount.querySelector('input')
   const status=mount.querySelector('.ref-status'),fileButton=mount.querySelector('.choose-file')
   const time=mount.querySelector('.ref-time')
+  const overlay=mount.querySelector('#overlay')
+  let mixing=flags.get('overlay')==='1',layer
+  function switchOverlay(){
+    if(!active||overlay.hidden)return false
+    mixing=!mixing
+    refresh()
+    return true
+  }
+  overlay.onclick=switchOverlay
+  // Copy only the paused 3D output, immediately after WebGL renders it.
+  // No extra video decoder or readback is needed during playback.
+  function mixFrame(available){
+    if(!available&&overlay.hidden&&!layer)return
+    overlay.hidden=!available
+    overlay.setAttribute('aria-pressed',String(available&&mixing))
+    if(!available||!mixing){
+      layer?.remove()
+      layer=undefined
+      return
+    }
+    if(!layer){
+      layer=document.createElement('canvas')
+      layer.setAttribute('aria-hidden','true')
+      mount.append(layer)
+    }
+    if(layer.width!==canvas.width)layer.width=canvas.width
+    if(layer.height!==canvas.height)layer.height=canvas.height
+    const context=layer.getContext('2d',{alpha:false})
+    if(!context){
+      mixing=false
+      mixFrame(false)
+      return
+    }
+    context.drawImage(canvas,0,0)
+    layer.hidden=video.seeking||video.readyState<2
+  }
+  addEventListener('keydown',e=>{
+    if(layer&&e.code==='KeyB'&&!e.ctrlKey&&!e.altKey&&!e.metaKey)mount.classList.add('peek')
+  })
+  const unpeek=()=>mount.classList.remove('peek')
+  addEventListener('keyup',e=>{if(e.code==='KeyB')unpeek()})
+  addEventListener('blur',unpeek)
   const label=document.createElement('span')
   label.className='ref-model'
   const title=document.createElement('span'),lens=document.createElement('button')
@@ -130,11 +173,13 @@ export function reference({flags,hud,anchor,reset,refresh}){
     if(paused&&!video.paused)video.pause()
     if(video.playbackRate!==at.rate)video.playbackRate=at.rate
     if((paused||!video.seeking)&&Math.abs(video.currentTime-at.time)>(paused?.002:.10))video.currentTime=at.time
+    mixFrame(paused&&!p2&&aligned&&!lens.hidden&&!cameraView.value)
     if(!paused&&video.paused&&!blocked){
       video.play().catch(e=>{if(e.name==='NotAllowedError')blocked=true})
     }
   }
   function load(){
+    mixFrame(false)
     const id=p2?'p2':'episode'
     ready=blocked=false
     video.pause()
@@ -153,6 +198,7 @@ export function reference({flags,hud,anchor,reset,refresh}){
     video.src=chosen[id]
   }
   function problem(){
+    mixFrame(false)
     ready=false
     video.style.visibility='hidden'
     status.hidden=false
@@ -167,6 +213,7 @@ export function reference({flags,hud,anchor,reset,refresh}){
   }
   video.onseeked=()=>{
     if(!ready)return
+    if(layer)layer.hidden=video.seeking
     video.style.visibility=''
     status.hidden=true
   }
@@ -194,6 +241,7 @@ export function reference({flags,hud,anchor,reset,refresh}){
     mount.hidden=!active
     if(active)load()
     else{
+      mixFrame(false)
       ready=false
       video.pause()
       video.removeAttribute('src')
@@ -204,5 +252,5 @@ export function reference({flags,hud,anchor,reset,refresh}){
   button.onclick=toggle
   p2=flags.get('compare')==='p2'
   if(p2||flags.get('compare')==='1')toggle()
-  return {sync,toggle,sourceFrame,place,switchLens,resetLens}
+  return {sync,toggle,sourceFrame,place,switchLens,resetLens,switchOverlay}
 }

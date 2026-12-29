@@ -9,6 +9,8 @@
 }
 #reference{position:fixed;background:#071415}
 #reference video{display:block;width:100%;height:100%;object-fit:contain}
+#reference canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none}
+#reference.peek canvas{opacity:0}
 .comparing :is(#reference,#world){
   width:var(--frame-w);height:var(--frame-h);
   top:var(--top);bottom:auto;left:auto;right:calc(50% + 4px)
@@ -20,6 +22,13 @@
   color:#eee3c8;padding:3px;font-size:12px
 }
 #reference .ref-controls button{padding:5px 8px;border:0;background:none;font-size:inherit}
+#reference .ref-controls #overlay{color:var(--gold);border:1px solid #e0ca9c73;padding:2px 6px;white-space:nowrap}
+#reference .ref-controls #overlay[aria-pressed=true]{color:#122020}
+@media(max-width:640px),(max-height:510px){
+  #reference .ref-controls{gap:3px;font-size:11px;left:0;white-space:nowrap}
+  #reference .ref-controls button[data-file]{padding:3px}
+  #reference .ref-time{font-size:11px;margin-right:0}
+}
 #reference button[aria-pressed=true]{background:var(--gold);color:#122020}
 #reference .ref-time{margin:0 6px 0 0;font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .ref-model{display:none;padding:0 12px;pointer-events:none}

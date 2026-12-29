@@ -11,7 +11,7 @@ const modes={beauty:'能量体',plain:'无流纹',ink:'黑剪影'}
 const params=structuredClone(fixed)
 const flags=new URLSearchParams(location.search)
 const qa=flags.has('qa')&&import.meta.env.DEV
-let stage,fx,t=10.44,paused=true,mode='beauty',last,dirty=true
+let stage,fx,referenceView,t=10.44,paused=true,mode='beauty',last,dirty=true
 let offsets={yaw:0,pitch:0,zoom:1}
 const reset=()=>{offsets={yaw:0,pitch:0,zoom:1};dirty=true}
 const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+(n%60).toFixed(2).padStart(5,'0')
@@ -24,13 +24,15 @@ function draw(){
   stage.s.uClock.value=stage.s.uFlowTime.value=t+192.56
   const shot=useLens(stage.camera,t,params,offsets)
   fx.update(a)
+  referenceView?.place(stage.camera,t,offsets,paused)
   fx.render(mode,a)
+  referenceView?.sync(t,paused,fx.head?.enabled,fx.head?.groomed)
   if(!hud.hidden){
     timeline.value=t
     timeline.style.setProperty('--p',(100*t/END)+'%')
     $('#id').textContent=shot.id
     $('#take').textContent=shot.name
-    $('#source').textContent='原片 '+fmt((18487+25*t)/25)
+    $('#source').textContent='原片 '+fmt(referenceView?referenceView.sourceFrame(t)/25:(18487+25*t)/25)
     $('#clock').textContent=fmt(t)
     $('#mode').textContent=modes[mode]
     $('#play').classList.toggle('playing',!paused)
@@ -74,6 +76,32 @@ function buildGui(){
 }
 function setTime(n){t=clamp(n,0,END);dirty=true}
 function bind(){
+  if(fx.head){
+    const button=$('#hanli')
+    const hair=$('#hair')
+    function showHair(){
+      hair.hidden=!fx.head.enabled
+      hair.textContent=fx.head.groomed?'新发型':'原发型'
+      hair.setAttribute('aria-pressed',String(fx.head.groomed))
+    }
+    showHair()
+    hair.onclick=()=>{
+      if(!fx.head.enabled)return
+      paused=true
+      fx.head.setHair(!fx.head.groomed)
+      showHair()
+      dirty=true
+    }
+    button.hidden=false
+    button.onclick=()=>{
+      paused=true
+      fx.head.enable(!fx.head.enabled)
+      showHair()
+      button.textContent=fx.head.enabled?'新版脸模':'原版脸模'
+      button.setAttribute('aria-pressed',String(fx.head.enabled))
+      dirty=true
+    }
+  }
   for(const sh of shots){
     const tick=document.createElement('button')
     tick.dataset.id=sh.id;tick.tabIndex=-1
@@ -83,20 +111,28 @@ function bind(){
   }
   $('#play').onclick=()=>{if(t>=END)t=0;paused=!paused;dirty=true}
   $('#mode').onclick=()=>{mode=({beauty:'plain',plain:'ink',ink:'beauty'})[mode];dirty=true}
-  $('#reset').onclick=reset
+  $('#reset').onclick=()=>{referenceView?.resetLens();reset()}
   timeline.oninput=()=>setTime(Number(timeline.value))
   addEventListener('keydown',e=>{
-    if(e.target.closest('#panel') || e.metaKey || e.ctrlKey || e.altKey)return
+    if(e.target.closest('#panel,select') || e.metaKey || e.ctrlKey || e.altKey)return
     switch(e.code){
       case 'Space':$('#play').click();break
       case 'KeyH':hud.hidden=!hud.hidden;panel.hidden=true;break
-      case 'KeyR':reset();break
+      case 'KeyR':$('#reset').click();break
+      case 'KeyL':if(!referenceView?.switchLens())return;break
+      case 'KeyO':if(!referenceView?.switchOverlay())return;break
+      case 'KeyC':if(!referenceView)return;referenceView.toggle();break
+      case 'KeyX':if(!fx.head)return;$('#hanli').click();break
+      case 'KeyJ':if(!fx.head?.enabled)return;$('#hair').click();break
       case 'KeyV':$('#mode').click();break
       case 'KeyG':$('#tune').click();break
       case 'ArrowRight':case 'ArrowLeft':{
         const dir=e.code==='ArrowRight'?1:-1
         const index=shots.indexOf(shotAt(t))
-        if(e.shiftKey)setTime(t+dir/25)
+        if(e.shiftKey&&referenceView){
+          paused=true
+          setTime(fromFrame(clamp(referenceView.sourceFrame(t)+dir,toFrame(0),toFrame(END)-1)))
+        }else if(e.shiftKey)setTime(t+dir/25)
         else {setTime(fromFrame(shots[clamp(index+dir,0,shots.length-1)].mark));reset()}
         break
       }
@@ -114,16 +150,46 @@ function bind(){
   addEventListener('resize',()=>{stage.resize();dirty=true})
   document.addEventListener('visibilitychange',()=>{last=undefined})
 }
+// The comparison controls and local video must never block the 3D player.
+async function addReference(){
+  try{
+    const {reference}=await import('./reference.js')
+    const anchor=fx.head&&stage.scene.getObjectByName('Portrait_Skin')
+    referenceView=reference({hud,flags,anchor,canvas,reset,refresh(){
+      stage.resize()
+      dirty=true
+      if(qa&&referenceView)draw()
+    }})
+    if(fx.head)$('.meta span').textContent='拖动环绕　滚轮变焦　X 脸模　J 发型　C 对照　H 隐藏　V 检视'
+  }catch(error){
+    console.warn('视频对照未载入，保留法相打样',error)
+  }
+}
 async function start(){
   stage=createStage(canvas,params)
   fx=await manifestation(stage,params)
   buildGui()
   bind()
   hud.hidden=qa
+  if(flags.get('hanli')==='1'&&!fx.head){
+    $('.meta span').textContent='新版头模未载入，已保留原版脸模'
+    const retry=$('#hanli')
+    retry.textContent='原版 · 重试新版'
+    retry.title='头模未载入，点击在当前帧重新加载'
+    retry.removeAttribute('aria-pressed')
+    retry.hidden=false
+    retry.onclick=()=>{
+      const url=new URL(location.href)
+      url.searchParams.set('frame',toFrame(t))
+      if(url.href===location.href)location.reload()
+      else location.replace(url)
+    }
+  }
   if(flags.has('frame'))setTime(fromFrame(Number(flags.get('frame'))))
   sync()
   draw()
   $('#loading').remove()
+  if(flags.get('hanli')==='1'||flags.has('compare'))void addReference()
   if(qa){
     window.__lab={stage,fx,params,sync,draw,shots,
       set(n,view='beauty',pose={}){

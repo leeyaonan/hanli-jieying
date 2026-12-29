@@ -70,6 +70,8 @@ npm run dev -- --port 5173 --strictPort
 
 点击「导出参数」，用下载的 JSON 替换 [src/data/faxiang_params.json](src/data/faxiang_params.json)，再回主场景检查。打样页使用独立的 53.92 秒时间轴，主场景另有镜头节奏和第一人称反应。
 
+**韩立法相对照**　普通入口保持原版。[只换脸](http://127.0.0.1:5173/?hanli=1)和[同时调整发型](http://127.0.0.1:5173/?hanli=1&hair=1)均可从开场进入。在[独立打样页](http://127.0.0.1:5173/src/sandbox/faxiang.html?hanli=1&hair=1&compare=1&align=1&frame=19321)按 X 切回原版、J 切换发型、C 选择本地对照视频、L 切换估算机位。[模型说明、观察角度与验证](HANLI.md)
+
 |想改什么|从哪里开始|
 |---|---|
 |脸型、手指、发束|[模型与 Blender 编辑指南](assets/README.md) · [法相材质](src/shaders/spirit.frag.glsl) · [手掌](src/characters/palm.js)|

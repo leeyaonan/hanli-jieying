@@ -1,19 +1,21 @@
 uniform float uClock;
 varying vec4 vStream;
 varying vec3 vColour;
-varying float vEnergy,vHalfWidth,vRim;
+varying float vEnergy,vHalfWidth,vRim,vCrest;
+const float fanStart=.54;
 void main(){
   float t=vStream.x,w=vStream.y/vHalfWidth,key=vStream.z,haze=vStream.w;
   float rise=t*6.31-(uClock-84.)*1.28;
   vec2 p=vec2(rise,key*51.);
-  float crest=sn(p);
+  float crest=t<fanStart?sn(p):vCrest;
   float flow=sn(vec2(rise*1.78,key*91.+w*1.3)+.53*crest);
   float curl=sn(p*vec2(3.61,.43)+vec2(flow*.834,3.4*w+crest));
   float dx=w+.209*(crest-.5)+(.21+.43*haze)*(flow-.5)+.193*(curl-.5);
   vec3 grain=n3(vec2(rise*2.11,61.*key+dx*9.83)+.53*flow);
   float thread=grain.r;
   float pulse=.194+1.96*pow(sat(.71*crest+.66*flow+.26*curl-.279),1.61);
-  float alpha=vEnergy*pulse*(1.-smoothstep(.52,vRim,abs(w)));
+  float feather=.52-.31*haze*smoothstep(fanStart,.83,t);
+  float alpha=vEnergy*pulse*(1.-smoothstep(feather,vRim,abs(w)));
   float billow=.46*flow+.32*curl+.14*thread;
   // Fine strips borrow the second channel of the thread texture. Only
   // the wider vapour needs an extra scale of turbulence and tinted edges.
@@ -44,15 +46,15 @@ void main(){
   dye*=mix(vec3(.62,1.04,1.24),vec3(1.24,1.04,.643),curl);
   // In the unfolded portion a gauzy, cooler layer lets the bright ribs
   // read against both gold clouds and empty sky. Keep the gaps clear.
-  float sheet=smoothstep(.54,.89,t);
-  vec3 lace=n3(vec2(rise*11.3,dx*31.+key*51.)+wisps.gb*1.6);
-  float ripple=smoothstep(.32,.74,.42*lace.r+.37*wisps.g+.32*grain.b);
+  float sheet=smoothstep(fanStart,.89,t);
+  // Reuse the green and blue noise channels for broken edges and dust.
+  float ripple=smoothstep(.32,.74,.42*grain.g+.37*wisps.g+.32*grain.b);
   float body=sd(dx,.58)*(.25+.75*swath)*(.27+.73*ripple);
   float light=plume*(.37+1.18*edge);
-  float fleck=smoothstep(.77,.98,lace.b)*smoothstep(.49,.97,lace.g);
+  float fleck=smoothstep(.77,.98,grain.g)*smoothstep(.49,.97,wisps.b);
   float dust=sheet*fleck*swath*smoothstep(.13,.59,abs(dx));
   float density=alpha*sheet*(1.94*body+.71*light);
-  dye=mix(dye,vec3(.012,.89,.49),.22*sheet*(1.-line));
+  dye=mix(dye,vec3(.012,.96,.49),.29*sheet*(1.-line));
   light+=sheet*(light*(ripple-.62)*.73+.64*body);
   vec3 glow=dye*light+dust*vec3(1.2,1.9,1.49);
   gl_FragColor=vec4(glow*alpha,1.-exp(-density));

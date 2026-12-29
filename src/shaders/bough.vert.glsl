@@ -4,11 +4,12 @@ attribute vec4 aRand,aVary;
 uniform float uClock,uCrown,uKnot,uBlossom,uBranchMix,uBranchPower;
 varying vec4 vStream;
 varying vec3 vColour;
-varying float vEnergy,vHalfWidth,vRim;
+varying float vEnergy,vHalfWidth,vRim,vCrest;
+const float fanStart=.54;
 struct Branch {
   vec3 root,elbow,shoulder,tip;
 };
-float spread(float t){return smoothstep(.54,.86,t);}
+float spread(float t){return smoothstep(fanStart,.86,t);}
 // Coordinates in a fixed frame rotated over the valley. The small counter-
 // curves at the elbows keep the low forks apart from the more vertical ones.
 Branch path(int arm){
@@ -60,10 +61,10 @@ vec3 pointOnBranch(Branch b,float t,float arm,float split,float start,float lane
   v.y=b.root.y+(v.y-b.root.y)*(.685+.315*lift)+uBlossom*(233.+41.*t);
   // Both junctions lie below .525. Expand along the parent coordinate
   // so daughters stay attached, even as the roots rise with the disk.
-  if(t>.54){
+  if(t>fanStart){
     vec3 reach=v-(b.root+vec3(0.,233.*uBlossom,0.));
     float opening=spread(t);
-    float rise=smoothstep(.54,.71+.06*seed,t);
+    float rise=smoothstep(fanStart,.71+.06*seed,t);
     // Two outer folds turn around the spine at staggered depths.
     // Ease inside the same envelope, so even mist reaches the same
     // 1.5 radius and 1.6 height without overshooting between knots.
@@ -90,7 +91,7 @@ void main(){
   float weight=smoothstep(offset,offset+.48,uBranchMix);
   if(weight<=0.){
     gl_Position=vec4(0.,0.,2.,1.);
-    vEnergy=0.;vHalfWidth=1.;vRim=1.;vColour=vec3(0.);vStream=vec4(0.);
+    vEnergy=0.;vCrest=0.;vHalfWidth=1.;vRim=1.;vColour=vec3(0.);vStream=vec4(0.);
     return;
   }
   float id=float(arm);
@@ -98,9 +99,14 @@ void main(){
   float s=position.x;
   float t=mix(start,1.,s);
   Branch b=path(arm);
+  float haze=step(4.,lane)*(1.-step(7.,lane));
+  float upper=smoothstep(fanStart,.77,t);
+  // Broader veils use a longer tangent footprint on the upper bend.
+  float upperHaze=haze*upper;
+  float stepT=mix(.014,.033,upperHaze);
   vec3 at=pointOnBranch(b,t,id,split,start,lane);
-  vec3 back=pointOnBranch(b,max(start,t-.014),id,split,start,lane);
-  vec3 ahead=pointOnBranch(b,min(1.,t+.014),id,split,start,lane);
+  vec3 back=pointOnBranch(b,max(start,t-stepT),id,split,start,lane);
+  vec3 ahead=pointOnBranch(b,min(1.,t+stepT),id,split,start,lane);
   vec3 sight=cameraPosition-at;
   vec3 eye=normalize(sight+.0001);
   vec3 direction=(ahead-back)*.5;
@@ -108,24 +114,30 @@ void main(){
   float span=length(side);
   vec3 axis=side/max(.001,span);
   float facing=smoothstep(.11,.64,span/max(.001,length(direction)));
-  float haze=step(4.,lane)*(1.-step(7.,lane));
   float spine=1.-step(2.,lane);
   float width=mix(9.+31.*aRand.z,91.+89.*aVary.x,haze);
   width=mix(width,17.+11.*aRand.w,spine);
-  float upper=smoothstep(.54,.77,t);
   float wick=smoothstep(.77,.90,t);
   // Projected size changes continuously with lens and distance.
   float close=smoothstep(.78,1.48,1000.*projectionMatrix[1][1]/max(1.,length(sight)));
   width*=1.+upper*(.09+.37*spine+.36*haze+.19*wick)*(1.-.65*close);
+  // Keep a wide central veil, compress the outer folds and faint filaments.
+  float fine=step(7.,lane);
+  float outer=haze*abs(lane-5.);
+  width*=1.-upper*(.19*outer+.24*fine);
   width*=1.-.265*step(.5,split);
   width*=(.56+.94*sn(vec2(id+t*6.6-uClock*.943,aVary.w*24.)))*(1.-.69*t*t*t);
   float curvature=span*span/(.09+abs(dot(axis,ahead+back-2.*at)));
-  float limit=min(.245*length(sight),1.04+(1.28-.53*upper*haze)*curvature);
-  float taper=limit*inversesqrt(limit*limit+width*width);
+  float limit=min(.245*length(sight),1.04+(1.28-.53*upperHaze)*curvature);
+  // At an inflection the curvature radius momentarily diverges.
+  // Also taper across short projected chords to avoid a pointed fold.
+  float foreshorten=upperHaze*width*stepT/max(.001,.081*span);
+  float taper=limit*inversesqrt(limit*limit*(1.+foreshorten*foreshorten)+width*width);
   width*=taper*(.083+.917*facing);
   // Clip the faint fringe on large ribbons. Keep the bright core at
   // its original cross-section coordinate, even on the shorter strip.
-  vRim=mix(1.,mix(.69,.84,haze),upper);
+  float fringe=mix(.61+.08*spine,.76-.084*step(.5,split),haze);
+  vRim=mix(1.,fringe,upper);
   float rim=position.y*vRim;
   gl_Position=projectionMatrix*viewMatrix*vec4(at+axis*rim*width,1.);
   float flow=clamp(.15+.86*aRand.w+.052*id,0.,1.);
@@ -138,7 +150,7 @@ void main(){
   vec3 jade=mix(vec3(.12,1.24,.74),vec3(.78,1.25,.39),aVary.z);
   vColour=mix(vColour,jade,upper*spine*.78);
   vec3 layer=mix(vec3(.012,.77,1.13),vec3(.26,1.04,.19),sat(.5*(lane-4.)));
-  vColour=mix(vColour,layer,haze*upper*.64);
+  vColour=mix(vColour,layer,upperHaze*.64);
   // A pale crest separates each stem from its cooler veil.
   float ridge=upper*(1.-step(.5,lane))*(1.-.60*step(.5,split))*(1.-.76*close);
   vColour=mix(vColour,vec3(.93,1.38,.86),.84*ridge);
@@ -155,12 +167,17 @@ void main(){
   // same light budget rather than bleaching the centre on close passes.
   float veil=mix(.52,.65,haze)+1.04*wick;
   veil*=1.+.63*smoothstep(880.,1570.,at.y-b.root.y-233.*uBlossom);
-  energy*=mix(1.,veil*(1.-.41*close),smoothstep(.54,.65,t));
-  energy*=1.+1.16*ridge;
+  energy*=mix(1.,veil*(1.-.41*close),smoothstep(fanStart,.65,t));
+  energy*=1.+1.16*ridge+upper*(.15*outer+.17*fine+.116*haze);
+  // Recover the light carried by the distant haze without widening it.
+  energy*=1.+upperHaze*(.14+.15*wick)*(1.-close);
   vEnergy=energy*uBranchPower;
   // Interpolate the distance to the spine and the width separately.
   // Directly interpolating -1..1 kinks at the diagonal of a tapered quad.
-  vHalfWidth=mix(mix(24.,128.,haze),max(.01,width),smoothstep(.54,.61,t));
+  vHalfWidth=mix(mix(24.,128.,haze),max(.01,width),smoothstep(fanStart,.61,t));
   // Increase the flow coordinate only along the added length.
   vStream=vec4(t+.42*spread(t),rim*vHalfWidth,aRand.z,haze);
+  // Interpolate the broad crest across the upper strip. Fine turbulence
+  // and the original lower forks still sample the texture per fragment.
+  vCrest=sn(vec2(vStream.x*6.31-(uClock-84.)*1.28,aRand.z*51.));
 }

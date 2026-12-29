@@ -1,13 +1,14 @@
 // Each family has one shared rising path and two later splits. The camera
-// controls only the strip cross section, never a path, split or seed.
+// controls strip width and radiance, never a path, split or seed.
 attribute vec4 aRand,aVary;
 uniform float uClock,uCrown,uKnot,uBlossom,uBranchMix,uBranchPower;
 varying vec4 vStream;
 varying vec3 vColour;
-varying float vEnergy;
+varying float vEnergy,vHalfWidth,vRim;
 struct Branch {
   vec3 root,elbow,shoulder,tip;
 };
+float spread(float t){return smoothstep(.54,.86,t);}
 // Coordinates in a fixed frame rotated over the valley. The small counter-
 // curves at the elbows keep the low forks apart from the more vertical ones.
 Branch path(int arm){
@@ -57,6 +58,25 @@ vec3 pointOnBranch(Branch b,float t,float arm,float split,float start,float lane
   v.xz+=swell*vec2(72.*sin(.52*clock+arm+t*6.47),48.*cos(.39*clock+arm));
   v.xz*=.22+.78*lift;
   v.y=b.root.y+(v.y-b.root.y)*(.685+.315*lift)+uBlossom*(233.+41.*t);
+  // Both junctions lie below .525. Expand along the parent coordinate
+  // so daughters stay attached, even as the roots rise with the disk.
+  if(t>.54){
+    vec3 reach=v-(b.root+vec3(0.,233.*uBlossom,0.));
+    float opening=spread(t);
+    float rise=smoothstep(.54,.71+.06*seed,t);
+    // Two outer folds turn around the spine at staggered depths.
+    // Ease inside the same envelope, so even mist reaches the same
+    // 1.5 radius and 1.6 height without overshooting between knots.
+    float sheet=(lane-5.)*step(4.,lane)*(1.-step(7.,lane));
+    float roll=19.4*t-.93*clock+1.42*arm+split;
+    float phase=24.*t-1.17*clock+2.37*arm+split*1.56;
+    float curl=4.*opening*(1.-opening)*(.168*sin(phase)+.076*gust.x+.24*sheet*sin(roll));
+    vec2 radial=reach.xz*cos(curl)+vec2(-reach.z,reach.x)*sin(curl);
+    opening-=opening*(1.-opening)*abs(sheet)*(.64+.29*sheet*cos(roll));
+    rise-=rise*(1.-rise)*abs(sheet)*(.43-.32*sheet*sin(roll));
+    v.xz+=radial*mix(1.,1.5,opening)-reach.xz;
+    v.y+=reach.y*(1.6-1.)*rise;
+  }
   return vec3(.878*v.x+.479*v.z,v.y,-.479*v.x+.878*v.z);
 }
 void main(){
@@ -70,7 +90,7 @@ void main(){
   float weight=smoothstep(offset,offset+.48,uBranchMix);
   if(weight<=0.){
     gl_Position=vec4(0.,0.,2.,1.);
-    vEnergy=0.;vColour=vec3(0.);vStream=vec4(0.);
+    vEnergy=0.;vHalfWidth=1.;vRim=1.;vColour=vec3(0.);vStream=vec4(0.);
     return;
   }
   float id=float(arm);
@@ -92,13 +112,22 @@ void main(){
   float spine=1.-step(2.,lane);
   float width=mix(9.+31.*aRand.z,91.+89.*aVary.x,haze);
   width=mix(width,17.+11.*aRand.w,spine);
+  float upper=smoothstep(.54,.77,t);
+  float wick=smoothstep(.77,.90,t);
+  // Projected size changes continuously with lens and distance.
+  float close=smoothstep(.78,1.48,1000.*projectionMatrix[1][1]/max(1.,length(sight)));
+  width*=1.+upper*(.09+.37*spine+.36*haze+.19*wick)*(1.-.65*close);
   width*=1.-.265*step(.5,split);
   width*=(.56+.94*sn(vec2(id+t*6.6-uClock*.943,aVary.w*24.)))*(1.-.69*t*t*t);
   float curvature=span*span/(.09+abs(dot(axis,ahead+back-2.*at)));
-  float limit=min(.245*length(sight),1.04+1.28*curvature);
+  float limit=min(.245*length(sight),1.04+(1.28-.53*upper*haze)*curvature);
   float taper=limit*inversesqrt(limit*limit+width*width);
   width*=taper*(.083+.917*facing);
-  gl_Position=projectionMatrix*viewMatrix*vec4(at+axis*position.y*width,1.);
+  // Clip the faint fringe on large ribbons. Keep the bright core at
+  // its original cross-section coordinate, even on the shorter strip.
+  vRim=mix(1.,mix(.69,.84,haze),upper);
+  float rim=position.y*vRim;
+  gl_Position=projectionMatrix*viewMatrix*vec4(at+axis*rim*width,1.);
   float flow=clamp(.15+.86*aRand.w+.052*id,0.,1.);
   vec3 hue=mix(vec3(.014,.451,1.131),vec3(.021,1.26,.37),flow);
   if(aVary.w<.187)hue=vec3(.17,.28,1.79);
@@ -106,15 +135,32 @@ void main(){
   vColour=mix(hue,mix(vec3(.056,1.271,.946),vec3(.54,1.375,.286),aRand.y),spine);
   vec3 vapour=mix(vec3(.008,.613,.567),vec3(.021,1.11,.332),aVary.y);
   vColour=mix(vColour,vapour,haze*.87);
+  vec3 jade=mix(vec3(.12,1.24,.74),vec3(.78,1.25,.39),aVary.z);
+  vColour=mix(vColour,jade,upper*spine*.78);
+  vec3 layer=mix(vec3(.012,.77,1.13),vec3(.26,1.04,.19),sat(.5*(lane-4.)));
+  vColour=mix(vColour,layer,haze*upper*.64);
+  // A pale crest separates each stem from its cooler veil.
+  float ridge=upper*(1.-step(.5,lane))*(1.-.60*step(.5,split))*(1.-.76*close);
+  vColour=mix(vColour,vec3(.93,1.38,.86),.84*ridge);
   float energy=smoothstep(.033,.78,uCrown)*weight*(1.-.821*uKnot);
   energy*=smoothstep(54.,301.,length(sight))*facing*(.26+.74*taper);
-  energy*=smoothstep(.004,.14,s)*(1.-smoothstep(.68,.996,s));
+  energy*=smoothstep(.004,.14,s)*(1.-smoothstep(.68+upper*mix(.126,.043,step(.5,split)),.996,s));
   energy*=mix(1.,.697,step(.5,split))*(arm<4?1.:.491);
   float hollow=smoothstep(46.,332.,length(at.xz));
   // Share a finite amount of light near the trunk. Bright strands
   // survive here, but the wide vapour opens up only beyond the fork.
   energy*=mix(.51+.37*aVary.z,.21+.187*hollow,haze)+spine*.717;
   energy*=.089+.911*hollow;
+  // Spread emission over the arc. Foreshortened sheets share the
+  // same light budget rather than bleaching the centre on close passes.
+  float veil=mix(.52,.65,haze)+1.04*wick;
+  veil*=1.+.63*smoothstep(880.,1570.,at.y-b.root.y-233.*uBlossom);
+  energy*=mix(1.,veil*(1.-.41*close),smoothstep(.54,.65,t));
+  energy*=1.+1.16*ridge;
   vEnergy=energy*uBranchPower;
-  vStream=vec4(t,position.y,aRand.z,haze);
+  // Interpolate the distance to the spine and the width separately.
+  // Directly interpolating -1..1 kinks at the diagonal of a tapered quad.
+  vHalfWidth=mix(mix(24.,128.,haze),max(.01,width),smoothstep(.54,.61,t));
+  // Increase the flow coordinate only along the added length.
+  vStream=vec4(t+.42*spread(t),rim*vHalfWidth,aRand.z,haze);
 }

@@ -1,9 +1,9 @@
 uniform float uClock;
 varying vec4 vStream;
 varying vec3 vColour;
-varying float vEnergy;
+varying float vEnergy,vHalfWidth,vRim;
 void main(){
-  float t=vStream.x,w=vStream.y,key=vStream.z,haze=vStream.w;
+  float t=vStream.x,w=vStream.y/vHalfWidth,key=vStream.z,haze=vStream.w;
   float rise=t*6.31-(uClock-84.)*1.28;
   vec2 p=vec2(rise,key*51.);
   float crest=sn(p);
@@ -13,7 +13,7 @@ void main(){
   vec3 grain=n3(vec2(rise*2.11,61.*key+dx*9.83)+.53*flow);
   float thread=grain.r;
   float pulse=.194+1.96*pow(sat(.71*crest+.66*flow+.26*curl-.279),1.61);
-  float alpha=vEnergy*pulse*(1.-smoothstep(.52,1.,abs(w)));
+  float alpha=vEnergy*pulse*(1.-smoothstep(.52,vRim,abs(w)));
   float billow=.46*flow+.32*curl+.14*thread;
   // Fine strips borrow the second channel of the thread texture. Only
   // the wider vapour needs an extra scale of turbulence and tinted edges.
@@ -21,7 +21,7 @@ void main(){
     float vein=sd(dx,.269)*(.116+.73*thread+.214*grain.g);
     vein+=sd(dx,.067)*(.416+.62*flow);
     float swath=smoothstep(.31,.63,billow+.08*grain.g);
-    gl_FragColor=vec4(vColour,alpha*vein*(.547+.84*swath));
+    gl_FragColor=vec4(vColour*(alpha*vein*(.547+.84*swath)),0.);
     return;
   }
   vec3 wisps=n3(vec2(rise*5.47,16.*dx+31.*key)+thread);
@@ -42,5 +42,18 @@ void main(){
   float edge=smoothstep(.15,.79,.54*mist+.32*wisps.g+.28*flow);
   vec3 dye=mix(vColour,vec3(.516,1.21,1.03),.68*line);
   dye*=mix(vec3(.62,1.04,1.24),vec3(1.24,1.04,.643),curl);
-  gl_FragColor=vec4(dye,alpha*plume*(.37+1.18*edge));
+  // In the unfolded portion a gauzy, cooler layer lets the bright ribs
+  // read against both gold clouds and empty sky. Keep the gaps clear.
+  float sheet=smoothstep(.54,.89,t);
+  vec3 lace=n3(vec2(rise*11.3,dx*31.+key*51.)+wisps.gb*1.6);
+  float ripple=smoothstep(.32,.74,.42*lace.r+.37*wisps.g+.32*grain.b);
+  float body=sd(dx,.58)*(.25+.75*swath)*(.27+.73*ripple);
+  float light=plume*(.37+1.18*edge);
+  float fleck=smoothstep(.77,.98,lace.b)*smoothstep(.49,.97,lace.g);
+  float dust=sheet*fleck*swath*smoothstep(.13,.59,abs(dx));
+  float density=alpha*sheet*(1.94*body+.71*light);
+  dye=mix(dye,vec3(.012,.89,.49),.22*sheet*(1.-line));
+  light+=sheet*(light*(ripple-.62)*.73+.64*body);
+  vec3 glow=dye*light+dust*vec3(1.2,1.9,1.49);
+  gl_FragColor=vec4(glow*alpha,1.-exp(-density));
 }

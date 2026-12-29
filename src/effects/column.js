@@ -1,3 +1,4 @@
+import {NormalBlending} from 'three'
 import {U,V,smooth,pulse} from '../scene/math.js'
 import {lightsFor,sheet,strips,flecks,poolOfLight} from './light.js'
 import shaft from '../shaders/column.vert.glsl?raw'
@@ -17,6 +18,9 @@ export function pillar({scene,s}){
   const branches=strips(scene,'散开的青冠',u,crown,corona,276,111,88501,40,{STYLE:0})
   // Six fixed paths. Each has 18 primary, 12 secondary and 10 fine strands.
   const boughs=strips(scene,'柱冠分流',u,fork,liquid,6*40,104,47306,40)
+  // Filaments emit additively. Only the folded upper vapour absorbs light.
+  boughs.material.blending=NormalBlending
+  boughs.material.premultipliedAlpha=true
   const whorl=strips(scene,'蓝焰上的粉金旋结',u,crown,corona,143,143,74951,41,{STYLE:2})
   const motes=flecks(scene,'青冠散尘',u,crown,corona,54326,42,{STYLE:0,MOTES:1})
   const glow=poolOfLight(scene,'升流周围的辉光',41,s.uAscentPhase)

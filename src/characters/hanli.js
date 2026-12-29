@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {prepareHair} from './hanliHair.js'
 import {loadModel} from './asset.js'
 import {U,clamp,pulse,smooth} from '../scene/math.js'
 import source from '../../assets/guides/hanli-head.glb?url'
@@ -64,7 +65,7 @@ export async function prepareHead(model,un){
   root.matrix.copy(sk.boneInverses[index]).multiply(bind)
   const groups=[],oldMaterials=new Set()
   const ink=U(0)
-  const shared={...un,uBlack:ink,uSheet:U(sheet)}
+  const shared={...un,uBlack:ink,uSheet:U(sheet),uGroom:U(0)}
   root.traverse(m=>{
     if(!m.isMesh)return
     const k=parts.findIndex(re=>re.test(m.name))
@@ -79,6 +80,20 @@ export async function prepareHead(model,un){
   })
   for(const material of oldMaterials)material.dispose()
   const full=mesh.geometry
+  // The previous face-only version remains available without building the extra mesh.
+  let style,groomed=false
+  function selectHair(value){
+    if(value&&!style){
+      try{
+        style=prepareHair(body,index,sk.bones,skin,root)
+      }catch(error){
+        console.warn('发型未载入，保留原发型',error)
+        return
+      }
+    }
+    groomed=Boolean(value)
+  }
+  selectHair(new URLSearchParams(location.search).get('hair')==='1')
   const values={}
   let enabled=false
   function attach(depth){
@@ -86,11 +101,16 @@ export async function prepareHead(model,un){
     root.visible=false
     function enable(value){
       enabled=Boolean(value)
-      mesh.geometry=depth.geometry=enabled?body:full
+      const portrait=style?style(enabled&&groomed):body
+      mesh.geometry=depth.geometry=enabled?portrait:full
       if(!enabled)root.visible=false
     }
     enable(true)
-    return {get enabled(){return enabled},enable,update,ink}
+    function setHair(value){
+      selectHair(value)
+      enable(enabled)
+    }
+    return {get enabled(){return enabled},get groomed(){return groomed},setHair,enable,update,ink}
   }
   function update(a){
     root.visible=enabled&&a.vis>.001&&a.breakup<.998

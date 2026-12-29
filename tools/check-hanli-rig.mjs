@@ -117,6 +117,65 @@ portrait.traverse(o=>{
 })
 assert.equal(faceMeshes,15)
 assert.equal(faceTriangles,66268)
+// The second option can be switched on after the face-only version loaded.
+// It must not mutate the base GLB, the front of the face or the skeleton.
+const skin=portrait.getObjectByName('Portrait_Skin'),baseSkin=skin.geometry
+const originalWeights=skinWeight.array.slice(),originalPositions=dst.array.slice()
+assert.equal(fx.head.groomed,false)
+fx.head.setHair(true)
+assert.equal(fx.head.groomed,true)
+const styled=mesh.geometry,trim=portrait.getObjectByName('鬓边'),scalp=skin.geometry
+assert.equal(styled.index,body.index)
+assert.equal(styled,depth.geometry)
+assert.notEqual(styled,body)
+assert.equal(scalp.index,baseSkin.index)
+assert.equal(scalp.morphAttributes,baseSkin.morphAttributes)
+assert.equal(trim.material.uniforms.uBlack,fx.head.ink)
+assert.equal(trim.material.uniforms.uVis,skin.material.uniforms.uVis)
+assert.equal(trim.material.uniforms.uBreak,skin.material.uniforms.uBreak)
+assert.equal(trim.material.uniforms.uPart.value,9)
+for(const [name,attr] of Object.entries(body.attributes)){
+  const edited=['position','normal','skinIndex','skinWeight'].includes(name)
+  assert.equal(styled.attributes[name]===attr,!edited,name)
+}
+for(const geometry of [styled,trim.geometry,scalp]){
+  for(const a of Object.values(geometry.attributes))assert(a.array.every(Number.isFinite))
+  assert(geometry.index.array.every(i=>i<geometry.attributes.position.count))
+}
+let roots=0,unchangedFace=0
+const remapped=new Set()
+const {skinIndex:joints,skinWeight:weights}=styled.attributes
+for(let i=0;i<dst.count;i++){
+  let changed=false,sum=0
+  for(let k=0;k<4;k++){
+    const w=weights.getComponent(i,k),bone=joints.getComponent(i,k)
+    assert(w>=0&&w<=1&&bone<bones.length)
+    if(w!==skinWeight.getComponent(i,k)||bone!==skinIndex.getComponent(i,k))changed=true
+    sum+=w
+  }
+  if(!changed)continue
+  assert(Math.abs(sum-1)<.0001)
+  assert(body.attributes._relief.getY(i)>.9)
+  assert.equal(joints.getZ(i),headIndex)
+  const joint=bones[skinIndex.getX(i)].name
+  assert.match(joint,/^Loose[0-4]_/)
+  remapped.add(joint.split('_')[0])
+  roots++
+}
+assert.equal(remapped.size,5)
+const basePoints=baseSkin.attributes.position
+for(let i=0;i<basePoints.count;i++){
+  if(basePoints.getY(i)*665>281||basePoints.getZ(i)*665<25)continue
+  for(let j=0;j<3;j++)assert.equal(scalp.attributes.position.getComponent(i,j),basePoints.getComponent(i,j))
+  unchangedFace++
+}
+assert(unchangedFace>0)
+fx.head.setHair(false)
+assert.equal(skin.geometry,baseSkin)
+assert.equal(mesh.geometry,body)
+assert.deepEqual(dst.array,originalPositions)
+assert.deepEqual(skinWeight.array,originalWeights)
+
 const before = new Float64Array(bones.length*10)
 const after = before.slice(), reference = before.slice()
 function sample(actor, t, saved) {
@@ -143,7 +202,11 @@ function compare(expected,actual,frame,label) {
 }
 function passes(enabled,t) {
   assert.equal(fx.head.enabled,enabled)
-  assert.equal(mesh.geometry,enabled?body:full)
+  const hair=enabled&&fx.head.groomed
+  assert.equal(mesh.geometry,enabled?(hair?styled:body):full)
+  assert.equal(skin.geometry,hair?scalp:baseSkin)
+  assert.equal(trim.visible,hair)
+  assert.equal(skin.material.uniforms.uGroom.value,hair?1:0)
   assert.equal(depth.geometry,mesh.geometry)
   assert.equal(depth.skeleton,mesh.skeleton)
   assert.equal(original.geometry,full)
@@ -165,6 +228,10 @@ for(let frame=0;frame<frames;frame++){
   sample(fx,t,before)
   passes(true,t)
   compare(reference,before,frame,'Original motion with portrait enabled')
+  fx.head.setHair(true)
+  sample(fx,t,after)
+  passes(true,t)
+  compare(reference,after,frame,'Original motion with new hair')
   fx.head.enable(false)
   sample(fx,t,after)
   passes(false,t)
@@ -173,10 +240,13 @@ for(let frame=0;frame<frames;frame++){
   sample(fx,t,after)
   passes(true,t)
   compare(before,after,frame,'Edited after switch')
+  fx.head.setHair(false)
+  passes(true,t)
 }
 
 // Throw during the silhouette pass to check its finally block.
 for(const enabled of [true,false,true]){
+  fx.head.setHair(true)
   fx.head.enable(enabled)
   sample(fx,15.53,before)
   const background=b.scene.background, material=mesh.material
@@ -200,7 +270,7 @@ for(const enabled of [true,false,true]){
 // skips seek while invisible and retains the last visible joint transforms.
 location.search=''
 const fresh=await manifestation(stage(),params)
-location.search='?hanli=1'
+location.search='?hanli=1&hair=1'
 corrupt=true
 const warn=console.warn
 let failed,reason
@@ -223,5 +293,6 @@ console.log(JSON.stringify({
   defaultModelRequests:1,extraOptInRequests:1,frames,fps,bones:bones.length,
   maxBoneError:maxError,faceMeshes,faceTriangles,inset,vertices:srcPos.count,
   originalTriangles:full.index.count/3,bodyTriangles:body.index.count/3,
+  ornamentTriangles:trim.geometry.index.count/3,roots,unchangedFace,
   silhouetteRestoreTests:3,invalidAssetFallbackSeeks:seeks
 },null,2))

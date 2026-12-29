@@ -37,7 +37,7 @@
   }
   .comparing #reference{left:var(--left);right:auto}
 }
-@media(max-width:790px){
+@media(max-width:912px){
   .hud:has(#compare:not([hidden])) header>div:first-child{display:none}
   .hud:has(#compare:not([hidden])) .buttons{width:100%;gap:3px}
   .hud:has(#compare:not([hidden])) header{padding-inline:10px}
@@ -59,3 +59,31 @@
   .comparing footer .info{display:none}
 }
 @media(max-width:380px){.hud:has(#compare:not([hidden])) .buttons button{padding:6px 4px}}
+
+@media(max-width:430px){
+  .hud:has(#hair:not([hidden])) header{padding-inline:6px}
+  .hud:has(#hair:not([hidden])) .buttons{gap:2px}
+  .hud:has(#hair:not([hidden])) .buttons button{padding:6px 4px}
+}
+@media(max-width:369px){
+  .hud:has(#hair:not([hidden])) .buttons button{padding:6px 2px;font-size:11px}
+}
+
+#profile{pointer-events:auto;border-color:#e0ca9c73;padding:3px 9px;color:#ffe0ab}
+#profile[aria-pressed=true]{background:var(--gold);color:#122020}
+@media(max-width:580px),(max-height:530px){
+  .comparing .ref-model{padding-inline:5px;gap:6px;font-size:11px}
+  #profile{padding:2px 4px;white-space:nowrap}
+}
+#camera-view{
+  pointer-events:auto;cursor:pointer;font:inherit;color:#f5e6c5;background:#0b1d1c;
+  border:1px solid #e0ca9c73;border-radius:3px;padding:4px 6px;max-width:104px
+}
+#camera-view:focus-visible{outline:2px solid var(--gold)}
+@media(max-width:620px),(max-height:530px){
+  #camera-view{padding:2px;max-width:80px}
+  .comparing .ref-model{left:var(--left);gap:4px;padding-inline:3px}
+}
+@media(max-height:390px) and (min-aspect-ratio:11/10), (max-height:475px) and (max-aspect-ratio:11/10){
+  .comparing .ref-model span{display:none}
+}

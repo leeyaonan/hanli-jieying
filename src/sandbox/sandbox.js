@@ -24,8 +24,9 @@ function draw(){
   stage.s.uClock.value=stage.s.uFlowTime.value=t+192.56
   const shot=useLens(stage.camera,t,params,offsets)
   fx.update(a)
+  referenceView?.place(stage.camera,t,offsets,paused)
   fx.render(mode,a)
-  referenceView?.sync(t,paused,fx.head?.enabled)
+  referenceView?.sync(t,paused,fx.head?.enabled,fx.head?.groomed)
   if(!hud.hidden){
     timeline.value=t
     timeline.style.setProperty('--p',(100*t/END)+'%')
@@ -77,10 +78,25 @@ function setTime(n){t=clamp(n,0,END);dirty=true}
 function bind(){
   if(fx.head){
     const button=$('#hanli')
+    const hair=$('#hair')
+    function showHair(){
+      hair.hidden=!fx.head.enabled
+      hair.textContent=fx.head.groomed?'新发型':'原发型'
+      hair.setAttribute('aria-pressed',String(fx.head.groomed))
+    }
+    showHair()
+    hair.onclick=()=>{
+      if(!fx.head.enabled)return
+      paused=true
+      fx.head.setHair(!fx.head.groomed)
+      showHair()
+      dirty=true
+    }
     button.hidden=false
     button.onclick=()=>{
       paused=true
       fx.head.enable(!fx.head.enabled)
+      showHair()
       button.textContent=fx.head.enabled?'新版脸模':'原版脸模'
       button.setAttribute('aria-pressed',String(fx.head.enabled))
       dirty=true
@@ -95,16 +111,18 @@ function bind(){
   }
   $('#play').onclick=()=>{if(t>=END)t=0;paused=!paused;dirty=true}
   $('#mode').onclick=()=>{mode=({beauty:'plain',plain:'ink',ink:'beauty'})[mode];dirty=true}
-  $('#reset').onclick=reset
+  $('#reset').onclick=()=>{referenceView?.resetLens();reset()}
   timeline.oninput=()=>setTime(Number(timeline.value))
   addEventListener('keydown',e=>{
-    if(e.target.closest('#panel') || e.metaKey || e.ctrlKey || e.altKey)return
+    if(e.target.closest('#panel,select') || e.metaKey || e.ctrlKey || e.altKey)return
     switch(e.code){
       case 'Space':$('#play').click();break
       case 'KeyH':hud.hidden=!hud.hidden;panel.hidden=true;break
-      case 'KeyR':reset();break
+      case 'KeyR':$('#reset').click();break
+      case 'KeyL':if(!referenceView?.switchLens())return;break
       case 'KeyC':if(!referenceView)return;referenceView.toggle();break
       case 'KeyX':if(!fx.head)return;$('#hanli').click();break
+      case 'KeyJ':if(!fx.head?.enabled)return;$('#hair').click();break
       case 'KeyV':$('#mode').click();break
       case 'KeyG':$('#tune').click();break
       case 'ArrowRight':case 'ArrowLeft':{
@@ -135,12 +153,13 @@ function bind(){
 async function addReference(){
   try{
     const {reference}=await import('./reference.js')
-    referenceView=reference({hud,flags,refresh(){
+    const anchor=fx.head&&stage.scene.getObjectByName('Portrait_Skin')
+    referenceView=reference({hud,flags,anchor,reset,refresh(){
       stage.resize()
       dirty=true
       if(qa&&referenceView)draw()
     }})
-    if(fx.head)$('.meta span').textContent='拖动环绕　滚轮变焦　X 切换脸模　C 对照　H 隐藏　V 检视'
+    if(fx.head)$('.meta span').textContent='拖动环绕　滚轮变焦　X 脸模　J 发型　C 对照　H 隐藏　V 检视'
   }catch(error){
     console.warn('视频对照未载入，保留法相打样',error)
   }

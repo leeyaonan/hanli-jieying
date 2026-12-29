@@ -19,7 +19,7 @@ const portrait=/\/hanli-head(?:-[\w-]+)?\.glb$/
 const cast=['mupeiling','mupeiling_arms','crowd_m','crowd_w','faxiang','hanli-head']
 const lab='src/sandbox/faxiang.html?frame=18855'
 try{
-  for(const variant of ['original','enhanced','broken',...(process.argv.includes('--player')?['player']:[])]){
+  for(const variant of ['original','enhanced','groomed','broken',...(process.argv.includes('--player')?['player']:[])]){
     const page=await browser.newPage()
     page.setDefaultTimeout(60000)
     const errors=[],models=[]
@@ -44,7 +44,7 @@ try{
       return req.continue()
     })
     const player=variant==='player'
-    const path=player?'?hanli=1':lab+(variant==='original'?'':'&hanli=1')
+    const path=player?'?hanli=1&hair=1':lab+(variant==='groomed'?'&hair=1':'')+(variant==='original'?'':'&hanli=1')
     await page.goto(new URL(path,site).href,{waitUntil:'domcontentloaded'})
     await page.waitForSelector(player?'#enter':'#tune',{visible:true})
     const count=player?6:variant==='original'?1:2
@@ -78,8 +78,34 @@ try{
       await page.waitForFunction(()=>document.querySelector('#seek').valueAsNumber>35.2)
     }else{
       const on=()=>page.$eval('#hanli',e=>!e.hidden&&e.getAttribute('aria-pressed')==='true')
-      assert.equal(await on(),variant==='enhanced')
-      if(variant==='enhanced'){
+      assert.equal(await on(),variant==='enhanced'||variant==='groomed')
+      if(variant==='groomed'){
+        const isStyled=()=>page.$eval('#hair',el=>!el.hidden&&el.getAttribute('aria-pressed')==='true')
+        assert(await isStyled())
+        await page.waitForSelector('#compare',{visible:true})
+        await page.keyboard.press('c')
+        await page.waitForSelector('#camera-view',{visible:true})
+        await page.waitForSelector('#profile',{visible:true})
+        for(const angle of ['l45','right','top','back','front']){
+          await page.select('#camera-view',angle)
+          assert.equal(await page.$eval('#camera-view',el=>el.value),angle)
+        }
+        await page.keyboard.press('l')
+        await page.waitForSelector('#profile[aria-pressed="true"]')
+        await page.keyboard.press('j')
+        assert(!await isStyled())
+        await page.click('#hair')
+        assert(await isStyled())
+        await page.keyboard.press('x')
+        assert.equal(await on(),false)
+        assert(await page.$eval('#hair',el=>el.hidden))
+        await page.keyboard.press('x')
+        assert(await isStyled())
+        await page.keyboard.press('r')
+        await page.waitForSelector('#profile[aria-pressed="false"]')
+        assert.equal(await page.$eval('.ref-time',e=>e.textContent),'12:34.20')
+      }else if(variant==='enhanced'){
+        assert.equal(await page.$eval('#hair',e=>e.getAttribute('aria-pressed')),'false')
         await page.waitForSelector('#compare',{visible:true})
         await page.keyboard.press('c')
         await page.waitForSelector('#reference .choose-file',{visible:true})

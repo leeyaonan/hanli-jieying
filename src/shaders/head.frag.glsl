@@ -6,7 +6,8 @@ uniform sampler2D uSheet;
 // The GLB embeds the supplied turnaround. glTF uses a top-left UV origin.
 vec4 sampleSheet(vec2 st){return texture2D(uSheet,vec2(st.x,1.-st.y));}
 uniform float uPart,uBlack,uVis,uGold,uBreak,uFxTime,uBlink,uCry,uPatterns,uBrowLight,uFaceShade,uSkinOpacity;
-uniform float uEyeLight,uFaceDust;
+uniform float uEyeLight,uFaceDust,uGroom,uHairLight,uGiltLight;
+uniform vec3 uGilt;
 uniform vec3 uFlesh,uHair,uEye;
 float satH(float q){return clamp(q,0.,1.);}
 float bumpH(float x,float u,float w){float v=(x-u)/w;return exp(-v*v);}
@@ -167,6 +168,9 @@ void main(){
       flow+=frost*flecks*(.50+.42*faceF+.31*sideLight);
       flow+=vec3(.27,.91,1.)*openFlash*bumpH(y,187.,11.)*bumpH(w,54.,36.)*.24;
     }
+    // The exposed temple is in the cast shadow of the combed hair.
+    float templeShade=smoothstep(91.,119.,w)*(1.-smoothstep(25.,152.,z));
+    flow*=1.-uGroom*.724*templeShade*smoothstep(30.,125.,y);
     alpha=uSkinOpacity;
   }else if(part==2){
     float q=(w-55.65)/26.55;
@@ -239,6 +243,45 @@ void main(){
       float shadow=bottom?(.24+.22*open):(.69-.67*smoothstep(.0,.677,open));
       float enamel=cavity*shadow*(1.-.22*seam)*(.74+.241*wrap+.126*spec);
       flow=vec3(.006,.043,.036)+vec3(.056,.452,.355)*enamel;
+    }
+  }else if(part==9){
+    float a=vST.x,v=vST.y;
+    if(a<1.5){
+      float hollow=bumpH(v,.35,.34);
+      float helix=bumpH(v,.797,.106);
+      float h=(y-170.)/52.,d=(z+11.*h-1.)/32.;
+      float inner=bumpH(d,-.21-.31*h,.18)*bumpH(h,.06,.61);
+      float shade=.097+.151*wrap+.044*key-.066*hollow+.151*helix+.204*inner;
+      flow=vec3(.164,.87,.65)*max(.057,shade)*(.69+.51*seed);
+      flow+=jade*(.06*rim+.027*spec+.55*grain+.022*pore);
+      flow+=frost*(.069*rim+.68*grain+.052*seed)*helix;
+    }else if(a<3.5){
+      flow=uGilt*uGiltLight*(.22+.47*wrap+.86*spec+.16*seed);
+      flow+=vec3(.69,.56,.24)*(.05+.23*glint+.17*rim);
+    }else if(a<5.5){
+      float edge=smoothstep(.35,.44,abs(v-.5));
+      flow=vec3(.007,.039,.034)+jade*(.043*wrap+.105*rim+.098*grain+.035*seed);
+      flow+=uGilt*uGiltLight*(.12*edge+.035)*(.34+spec+.16*seed);
+    }else{
+      float u=fract(a)+.018*sin(v*6.4+1.75*cos(a*6.28));
+      float hairStep=min(1.,abs(dFdx(u))+abs(dFdy(u)));
+      float fine=noiseH(vec3(u*196.,v*4.2,7.1));
+      float medium=noiseH(vec3(u*82.,v*1.27,3.1));
+      float band=noiseH(vec3(u*19.,v*1.4,.25));
+      float gleam=pow(.63*fine+.37*medium,4.)*3.15;
+      float strands=mix(gleam,.36,smoothstep(.004,.041,hairStep));
+      float light=.022+.37*band+.42*strands+.132*wrap+.053*key+.096*rim;
+      light*=.094+1.09*band+.55*medium;
+      light*=.67+.33*smoothstep(.0,.24,v);
+      if(a>9.5&&a<11.5)light=.26+1.17*band;
+      if(a>11.5)light*=1.04;
+      if(a<7.5)light=light*1.62+.078;
+      if(a>7.5&&a<9.5)light=light*1.63+.24+.41*strands;
+      float fade=1.-.38*smoothstep(.795,1.,v);
+      flow=uHair*uHairLight*light*fade*(a>7.5&&a<11.5?1.27:.97);
+      flow+=jade*(.051*rim+.72*grain+.082*spec+.012*seed);
+      flow=mix(uHair*.46,flow,uPatterns);
+      flow*=1.-.51*uGold;
     }
   }else if(part==1){
     float fibre=hashH(vec3(floor(vST.x*165.),sign(x),3.86));

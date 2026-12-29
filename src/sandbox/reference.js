@@ -1,5 +1,7 @@
 import timeline from '../data/timeline.json'
 import {END,toFrame} from '../scene/lenses.js'
+import {clamp} from '../scene/math.js'
+import {views,matchedView,orbitView,placePortrait} from './portraitLens.js'
 import './reference.css'
 
 // The lab runs on the episode clock. The five-minute recording stretches
@@ -28,7 +30,7 @@ function cue(t,p2,paused){
   const cut=cuts.findLast(s=>s.start<=at)
   return {time:cut.time+(at-cut.start)*cut.rate+.0625,rate:cut.rate}
 }
-export function reference({flags,hud,refresh}){
+export function reference({flags,hud,anchor,reset,refresh}){
   const mount=document.createElement('section')
   mount.id='reference'
   mount.hidden=true
@@ -47,7 +49,68 @@ export function reference({flags,hud,refresh}){
   const time=mount.querySelector('.ref-time')
   const label=document.createElement('span')
   label.className='ref-model'
+  const title=document.createElement('span'),lens=document.createElement('button')
+  lens.id='profile'
+  lens.title='L 按近眼、耳朵、鼻尖与下巴估算观察机位'
+  lens.hidden=true
+  const cameraView=document.createElement('select')
+  cameraView.id='camera-view'
+  cameraView.setAttribute('aria-label','切换模型观察角度')
+  cameraView.add(new Option('自由视角',''))
+  const angles=views.slice()
+  if(flags.get('view')==='custom'){
+    const yaw=clamp(Number(flags.get('yaw'))||0,-180,180)
+    const pitch=clamp(Number(flags.get('pitch'))||0,-65,65)
+    angles.push(['custom','自定角度',yaw,pitch])
+  }
+  for(const [id,name] of angles)cameraView.add(new Option(name,id))
+  cameraView.hidden=!anchor
+  cameraView.value=angles.some(([id])=>id===flags.get('view'))?flags.get('view'):''
+  label.append(title,lens,cameraView)
   hud.append(label)
+  let aligned=flags.get('align')==='1'
+  const customFrame=Number(flags.get('frame'))
+  let adjusted=flags.get('view')==='adjust'
+  function resetLens(){
+    adjusted=aligned=false
+    cameraView.value=''
+  }
+  function switchLens(){
+    if(lens.hidden||!active)return false
+    adjusted=false
+    aligned=!aligned||!!cameraView.value
+    cameraView.value=''
+    reset()
+    refresh()
+    return true
+  }
+  lens.onclick=switchLens
+  cameraView.onchange=()=>{
+    if(cameraView.value)adjusted=aligned=false
+    cameraView.blur()
+    reset()
+    refresh()
+  }
+  function place(camera,n,offsets,paused){
+    if(!anchor||!active){lens.hidden=true;return}
+    const profile=!p2&&matchedView(first+n*timeline.fps,paused)
+    const choice=angles.find(([id])=>id===cameraView.value)
+    const match=aligned&&!choice
+    lens.hidden=!profile
+    lens.setAttribute('aria-pressed',String(match))
+    lens.textContent=match?'还原机位':'对齐机位'
+    if(choice)placePortrait(camera,anchor,orbitView(choice[2],choice[3]),offsets)
+    else if(match&&profile){
+      const view=profile.slice()
+      if(adjusted&&paused&&sourceFrame(n)===customFrame){
+        for(const [i,k] of ['yaw','pitch','roll'].entries()){
+          const value=Number(flags.get(k))
+          if(flags.has(k)&&Number.isFinite(value))view[i]=clamp(value,-180,180)
+        }
+      }
+      placePortrait(camera,anchor,view,offsets)
+    }
+  }
   document.body.insertBefore(mount,hud)
   const button=document.querySelector('#compare')
   button.hidden=false
@@ -55,14 +118,14 @@ export function reference({flags,hud,refresh}){
   // URLs come only from files selected in this tab. A clean checkout
   // never probes the server or a neighbouring folder for video files.
   const chosen={}
-  function sync(n,paused,enabled){
+  function sync(n,paused,enabled,groomed){
     if(!active)return
     const at=cue(n,p2,paused)
     const mark=at.display??at.time
     const m=Math.floor(mark/60),s=(Math.floor(mark*100+.0001)/100-m*60).toFixed(2)
     time.textContent=(p2?'约 ':'')+String(m).padStart(2,'0')+':'+s.padStart(5,'0')
     mount.classList.toggle('clean',hud.hidden)
-    label.textContent=enabled?'实时 3D · 新版脸模':'实时 3D · 原版脸模'
+    title.textContent=enabled?(groomed?'实时 3D · 新发型':'实时 3D · 原发型'):'实时 3D · 原版'
     if(!ready)return
     if(paused&&!video.paused)video.pause()
     if(video.playbackRate!==at.rate)video.playbackRate=at.rate
@@ -141,5 +204,5 @@ export function reference({flags,hud,refresh}){
   button.onclick=toggle
   p2=flags.get('compare')==='p2'
   if(p2||flags.get('compare')==='1')toggle()
-  return {sync,toggle,sourceFrame}
+  return {sync,toggle,sourceFrame,place,switchLens,resetLens}
 }

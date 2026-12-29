@@ -16,6 +16,7 @@ const browser=await puppeteer.launch({
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',...(process.platform==='darwin'?['--use-angle=metal']:[])],
 })
 const portrait=/\/hanli-head(?:-[\w-]+)?\.glb$/
+const cast=['mupeiling','mupeiling_arms','crowd_m','crowd_w','faxiang','hanli-head']
 const lab='src/sandbox/faxiang.html?frame=18855'
 try{
   for(const variant of ['original','enhanced','broken',...(process.argv.includes('--player')?['player']:[])]){
@@ -43,7 +44,7 @@ try{
       return req.continue()
     })
     const player=variant==='player'
-    const path=player?'?t=211.4&hanli=1':lab+(variant==='original'?'':'&hanli=1')
+    const path=player?'?hanli=1':lab+(variant==='original'?'':'&hanli=1')
     await page.goto(new URL(path,site).href,{waitUntil:'domcontentloaded'})
     await page.waitForSelector(player?'#enter':'#tune',{visible:true})
     const count=player?6:variant==='original'?1:2
@@ -51,8 +52,30 @@ try{
     assert.equal(new Set(models).size,count)
     assert.equal(models.some(f=>portrait.test(f)),variant!=='original')
     if(player){
+      for(const name of cast){
+        const file=new RegExp('/'+name+'(?:-[\\w-]+)?\\.glb$')
+        assert.equal(models.filter(p=>file.test(p)).length,1,'Missing or repeated actor: '+name)
+      }
+      assert.match(await page.$eval('#title .view',e=>e.textContent),/慕沛灵/)
       await page.click('#enter')
-      await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>211.6)
+      await page.waitForFunction(()=>document.querySelector('#seek').valueAsNumber>0)
+      assert.equal(await page.$eval('#seek',e=>Number(e.max)),300)
+      assert.deepEqual(await page.$$eval('#choices button',els=>els.map(e=>e.textContent.slice(1))),
+        ['慕沛灵','环绕','近景','远景','导演'])
+      await page.keyboard.press('Space')
+      await page.waitForSelector('#pause[title^="继续"]')
+      for(const [time,view] of [[14,1],[35,5],[123.4,1],[211.4,5],[251,5],[294.7,1],[35,5]]){
+        await page.keyboard.press(String(view))
+        await page.$eval('#seek',(e,t)=>{
+          e.value=t
+          e.dispatchEvent(new Event('input'))
+        },time)
+        const clock=new Date(time*1000).toISOString().slice(14,19)
+        await page.waitForFunction((label,n)=>document.querySelector('.elapsed').textContent===label&&
+          document.querySelector('#choices [aria-pressed="true"]')?.getAttribute('aria-keyshortcuts')===String(n),{},clock,view)
+      }
+      await page.keyboard.press('Space')
+      await page.waitForFunction(()=>document.querySelector('#seek').valueAsNumber>35.2)
     }else{
       const on=()=>page.$eval('#hanli',e=>!e.hidden&&e.getAttribute('aria-pressed')==='true')
       assert.equal(await on(),variant==='enhanced')

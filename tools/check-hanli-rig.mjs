@@ -1,7 +1,7 @@
 // Run with Node >= 22.15: node tools/check-hanli-rig.mjs
 // Reads two local GLBs. Tests CPU poses and pass bindings, not pixels.
 // Nothing is built, downloaded or written. Vite's module transforms are
-// emulated in memory; the actual rig, mixer and both sets of solvers run.
+// emulated in memory; the actual rig, mixer and expression controls run.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {registerHooks} from 'node:module'
@@ -72,8 +72,8 @@ assert.deepEqual(requested,[modelURL,headURL])
 
 const mesh = fx.model.meshes[0], original = stock.model.meshes[0]
 const depth = mesh.parent.children.find(obj=>obj !== mesh && obj.renderOrder===40)
-const portrait = b.scene.getObjectByName('韩立 · 头部')
-const cuffs = b.scene.getObjectByName('交腕垂袖')
+const portrait = b.scene.getObjectByName('韩立 · 脸模')
+assert.equal(b.scene.getObjectByName('交腕垂袖'),undefined)
 const bones = mesh.skeleton.bones
 assert.equal(bones.length,138)
 assert.deepEqual(bones.map(b=>b.name),original.skeleton.bones.map(b=>b.name))
@@ -88,7 +88,35 @@ assert.equal(mesh.renderOrder,41)
 const body = mesh.geometry
 const full = original.geometry
 assert.notEqual(body,full)
-assert.equal(body.index.count,70392*3)
+assert.equal(body.index,full.index)
+assert.equal(body.index.count,99920*3)
+for(const [name,attr] of Object.entries(full.attributes)){
+  if(name==='position')assert.notEqual(body.attributes.position,attr)
+  else assert.equal(body.attributes[name],attr,name)
+}
+const {position:srcPos,skinIndex,skinWeight,_weave,_profile}=full.attributes
+const dst=body.attributes.position
+const headIndex=bones.findIndex(b=>b.name==='Head')
+let inset=0,faceMeshes=0,faceTriangles=0
+assert.equal(srcPos.count,dst.count)
+for(let i=0;i<srcPos.count;i++){
+  const point=[dst.getX(i),dst.getY(i),dst.getZ(i)]
+  assert(point.every(Number.isFinite))
+  if(point.every((x,j)=>x===srcPos.getComponent(i,j)))continue
+  let weight=0
+  for(let j=0;j<4;j++)if(skinIndex.getComponent(i,j)===headIndex)weight+=skinWeight.getComponent(i,j)
+  assert(weight>.25 && _weave.getZ(i)>_weave.getX(i) && _weave.getX(i)<.7 && _profile.getX(i)>0)
+  inset++
+}
+assert(inset>0 && inset<srcPos.count)
+portrait.traverse(o=>{
+  if(!o.isMesh)return
+  assert.match(o.name,/^(Portrait_Skin|Brow_Fibres|(Eye|Iris|Lash|Waterline)_[LR]|Oral_(Mouth|Lining|Upper|Lower|Tongue))$/)
+  faceMeshes++
+  faceTriangles+=o.geometry.index.count/3
+})
+assert.equal(faceMeshes,15)
+assert.equal(faceTriangles,66268)
 const before = new Float64Array(bones.length*10)
 const after = before.slice(), reference = before.slice()
 function sample(actor, t, saved) {
@@ -120,25 +148,23 @@ function passes(enabled,t) {
   assert.equal(depth.skeleton,mesh.skeleton)
   assert.equal(original.geometry,full)
   assert.equal(original.geometry.index.count,99920*3)
-  for (const obj of [depth,mesh]) assert.equal(Boolean(obj.material.defines.HANLI_HEAD),enabled)
   const state=manifestationState(t)
   assert.equal(portrait.visible,enabled && state.vis>.001 && state.breakup<.998)
-  if(!enabled) assert.equal(cuffs.visible,false)
-  if(enabled && t>11.95 && t<17.59) assert.equal(cuffs.visible,true)
+  if(portrait.visible){
+    const skin=portrait.getObjectByName('Portrait_Skin')
+    const weight=key=>skin.morphTargetInfluences[skin.morphTargetDictionary[key]]
+    assert.equal(weight('Blink_L'),1-state.blink)
+    assert.equal(weight('Blink_R'),1-state.blink)
+    assert.equal(weight('Jaw_Open'),state.cry)
+  }
 }
-let maxChanged=0
+
 for(let frame=0;frame<frames;frame++){
   const t=frame/fps
   sample(stock,t,reference)
   sample(fx,t,before)
   passes(true,t)
-  let changed=0
-  for(let i=0;i<bones.length;i++){
-    for(let j=10*i;j<10*i+10;j++){
-      if(Math.abs(reference[j]-before[j])>1e-10){changed++;break}
-    }
-  }
-  maxChanged=Math.max(maxChanged,changed)
+  compare(reference,before,frame,'Original motion with portrait enabled')
   fx.head.enable(false)
   sample(fx,t,after)
   passes(false,t)
@@ -148,7 +174,6 @@ for(let frame=0;frame<frames;frame++){
   passes(true,t)
   compare(before,after,frame,'Edited after switch')
 }
-assert(maxChanged>1,'Hand correction was not exercised')
 
 // Throw during the silhouette pass to check its finally block.
 for(const enabled of [true,false,true]){
@@ -192,10 +217,11 @@ for(let i=0;i<seeks;i++){
   sample(failed,frame/fps,after)
   compare(reference,after,frame,'Corrupt head fallback')
 }
+assert.equal(maxError,0)
 console.log(JSON.stringify({
   result:'pass',scope:'local CPU rig and pass state, no WebGL or image decoding',
   defaultModelRequests:1,extraOptInRequests:1,frames,fps,bones:bones.length,
-  maxChangedBones:maxChanged,maxRestoreError:maxError,
+  maxBoneError:maxError,faceMeshes,faceTriangles,inset,vertices:srcPos.count,
   originalTriangles:full.index.count/3,bodyTriangles:body.index.count/3,
   silhouetteRestoreTests:3,invalidAssetFallbackSeeks:seeks
 },null,2))

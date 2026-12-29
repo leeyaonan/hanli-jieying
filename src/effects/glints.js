@@ -97,25 +97,7 @@ export function emitSurface(scene,mesh,uniforms){
   obj.name='散入风中的晶尘'
   obj.renderOrder=47
   scene.add(obj)
-  // A replacement can reuse the vertex buffer but hide some triangles.
-  // Keep the original random sequence for every surviving point and
-  // restore the full, non-indexed draw when the original mesh returns.
-  let active=geo
-  const masks=new WeakMap()
-  function select(g){
-    active=g
-    if(g===geo||!g.index){dots.setIndex(null);return}
-    if(!masks.has(g)){
-      const used=new Uint8Array(geo.attributes.position.count)
-      for(const vertex of g.index.array)used[vertex]=1
-      const keep=[]
-      for(let i=0;i<n;i++)if(used[sample[i]])keep.push(i)
-      masks.set(g,new T.Uint16BufferAttribute(keep,1))
-    }
-    dots.setIndex(masks.get(g))
-  }
   return {obj,update(a){
-    if(mesh.geometry!==active)select(mesh.geometry)
     obj.visible=a.vis>.001
     if(obj.visible){
       mesh.skeleton.update()

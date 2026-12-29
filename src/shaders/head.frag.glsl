@@ -5,10 +5,9 @@ varying vec2 vST;
 uniform sampler2D uSheet;
 // The GLB embeds the supplied turnaround. glTF uses a top-left UV origin.
 vec4 sampleSheet(vec2 st){return texture2D(uSheet,vec2(st.x,1.-st.y));}
-uniform float uPart,uBlack,uVis,uGold,uBreak,uFxTime,uBlink,uJaw,uPatterns,uBrowLight,uFaceShade,uSkinOpacity;
-uniform float uEyeLight,uHairLight,uFaceDust,uHairContrast;
-uniform vec3 uFlesh,uHair,uEye,uGilt;
-uniform float uGiltLight;
+uniform float uPart,uBlack,uVis,uGold,uBreak,uFxTime,uBlink,uCry,uPatterns,uBrowLight,uFaceShade,uSkinOpacity;
+uniform float uEyeLight,uFaceDust;
+uniform vec3 uFlesh,uHair,uEye;
 float satH(float q){return clamp(q,0.,1.);}
 float bumpH(float x,float u,float w){float v=(x-u)/w;return exp(-v*v);}
 float hashH(vec3 p){p=fract(p*vec3(.1031,.11369,.13787));p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}
@@ -21,7 +20,6 @@ float noiseH(vec3 p){
     mix(hashH(i+vec3(0.,1.,0.)),hashH(i+vec3(1.,1.,0.)),q.x));
   return mix(mix(a.x,a.y,q.y),mix(b.x,b.y,q.y),q.z);
 }
-vec3 art(vec2 px){return sampleSheet(vec2(px.x/1942.,1.-px.y/809.)).rgb;}
 void main(){
   vec3 N=normalize(vN),V=normalize(vV);
   if(dot(N,V)<0.)N=-N;
@@ -170,23 +168,6 @@ void main(){
       flow+=vec3(.27,.91,1.)*openFlash*bumpH(y,187.,11.)*bumpH(w,54.,36.)*.24;
     }
     alpha=uSkinOpacity;
-  }else if(part==1){
-    float sinew=bumpH(w,52.+y*.265,11.5)*bumpH(y,-34.,110.);
-    float throat=bumpH(w,0.,13.)*bumpH(y,-69.,17.);
-
-    // The throat receives light under the chin and fades into the robe.
-    float front=smoothstep(-33.,58.,z);
-    float taper=1.-smoothstep(36.,116.,w);
-    float line=bumpH(w,54.+.15*y,8.6);
-    float pulse=.08+.11*bumpH(t,18.35,1.21);
-    float wash=front*(.043+.051*taper+.093*line+.046*sinew+.018*throat);
-    flow*=.62+.18*wrap+.12*sinew;
-    flow+=jade*(wash+rim*.12+.032*fleck)+frost*.032*grain;
-    flow+=vec3(.13,.85,.78)*front*pulse*bumpH(y,-12.,61.);
-    flow*=1.-.34*smoothstep(-39.,37.,y-.0034*x*x);
-    float edge=smoothstep(-87.,-23.,y-abs(x)*.29);
-    flow=mix(vec3(.012,.105,.093)+jade*(.017*seed+.027*fleck),flow,edge);
-    alpha=mix(.20,.96,smoothstep(-90.,-32.,y-.23*w));
   }else if(part==2){
     float q=(w-55.65)/26.55;
     float edge=satH(1.-q*q);
@@ -243,14 +224,14 @@ void main(){
       alpha=(part==4?.77:.71)*(1.-.48*smoothstep(1.34,2.11,width));
       flow*=.27;
     }
-  }else if(part==6||part==7||part==15){
+  }else if(part==6||part==7||part==8){
     float open=vST.y;
     float arch=abs(vST.x*2.-1.);
     float cavity=.145+.855*(1.-smoothstep(.13,.986,arch));
     if(part==6){
       // The thin lining is still visible between the lips at rest.
-      flow=mix(vec3(.012,.136,.106),vec3(.001,.025,.023),smoothstep(.01,.48,uJaw))*(.89+.18*seed);
-    }else if(part==15){
+      flow=mix(vec3(.012,.136,.106),vec3(.001,.025,.023),smoothstep(.01,.48,uCry))*(.89+.18*seed);
+    }else if(part==8){
       flow=vec3(.008,.059,.052)*cavity*(.65+.31*wrap);
     }else{
       float seam=1.-smoothstep(.015,.109,abs(fract(arch*3.7+.5)-.5));
@@ -259,80 +240,7 @@ void main(){
       float enamel=cavity*shadow*(1.-.22*seam)*(.74+.241*wrap+.126*spec);
       flow=vec3(.006,.043,.036)+vec3(.056,.452,.355)*enamel;
     }
-  }else if(part>=8&&part<=10){
-    float lane=vST.x+.0031*sin(vST.y*9.8+vST.x*5.1);
-    float width=part==8?720.:142.;
-    float q=lane*width;
-    float damp=1.-smoothstep(.28,2.8,fwidth(q));
-    float thread=(.16*sin(q)+.18*sin(q*2.41)+.129*cos(q*3.7+1.6))*damp;
-    float tone=.56+.24*sin(q*.117)+.097*cos(q*.031)+thread;
-    float star=pow(.5+.5*cos(15.*vST.y+2.18*sin(lane*5.1)),4.);
-    float brush=.53*star+.23*seed+.52*glint+.42*rim;
-    // No side or rear reprojection over the ornament or the ears.
-    // Pigment comes from the fringe and a clean strip of the swept cap.
-    vec3 roots=art(vec2(367.+.94*x,501.-y));
-    vec3 band=art(vec2(980.+z*.506,140.+.24*(283.-y)));
-    // Above the part, the bright horizontal strip in the profile is
-    // photographed light. Choose pigment below it for the curved crown.
-    vec3 under=art(vec2(957.+.331*z+8.*sin(2.4*lane),148.+.102*(343.-y)));
-    band=mix(band,min(under,vec3(.027,.024,.026)),smoothstep(263.,355.,y));
-    vec3 rear=art(vec2(1651.-.525*x,127.+.257*(237.-y)));
-    float faceOn=smoothstep(51.,161.,z)*smoothstep(284.,317.,y)
-      *(1.-smoothstep(391.,451.,y))*(1.-smoothstep(92.,119.,w));
-    vec3 fiber=mix(mix(band,rear,1.-smoothstep(-165.,-64.,z)),roots,faceOn);
-    fiber=min(fiber,vec3(.091,.081,.076));
-    float highlights=dot(fiber,vec3(.292,.601,.107));
-    float lock=part==8?.0:1.;
-    float brushed=.58+.24*sin(q*.268)+.17*sin(q*.147+.285);
-
-    if(part==10)alpha=.38+.47*smoothstep(99.,222.,y);
-    if(part==9&&vST.x>16.5&&vST.x<20.){
-      alpha*=1.-smoothstep(.345,.89,vST.y);
-    }
-    if(part==10&&vST.x>6.91&&vST.x<10.){
-      if(vST.x<7.99)alpha=.56+.34*smoothstep(277.,312.,y);
-      else alpha=(.42+.31*brushed)*(1.-smoothstep(.46,.99,vST.y));
-    }
-    if(part==10&&vST.x>10.&&vST.x<38.){
-      float strong=smoothstep(12.15,12.82,vST.x);
-      float along=1.-smoothstep(.46,1.,vST.y);
-      float density=.179+.092*strong+.202*along;
-      alpha=density*(1.-smoothstep(.71,1.03,vST.y))*(.78+.22*brushed);
-      if(vST.x>=19.9){
-        float crosswise=fract(vST.x+.033)*1.136-.534;
-        float feather=1.-smoothstep(.064,.496,abs(crosswise));
-        float ribbon=.78+.24*noiseH(vec3(vST.x*43.,1.6*vST.y,9.7));
-        float d=.366+.123*smoothstep(20.8,24.,vST.x);
-        alpha=(d+.22*along)*feather*ribbon*(1.-smoothstep(.4,1.,vST.y));
-      }
-      if(vST.x>=31.9){
-        alpha=(.44+.24*brushed)*(1.-smoothstep(.16,1.,vST.y));
-      }
-    }
-    if(vST.x>37.9){
-      float s=(vST.x-38.)/.875;
-      if(part==9){
-        alpha=smoothstep(-.01,.28,s)*(1.-smoothstep(.62,.99,s))*
-          smoothstep(.024,.241,vST.y)*(1.-smoothstep(.83,1.,vST.y));
-      }else alpha=.62+.21*brushed;
-    }
-    float shine=smoothstep(132.,309.,y)*smoothstep(86.,167.,z);
-    float brushTone=(.24+.58*key+.71*rim+tone*(.36+.551*brush)+.124*dust+.51*grain);
-    float groove=.70+.23*cos(.083*q+.62*vST.y)+.171*cos(.243*q+.91*vST.y);
-    float contrast=groove*(.772+.253*seed);
-    float vroot=bumpH(y,303.,42.)*smoothstep(79.,188.,z);
-    contrast*=mix(1.,.39+.82*tone+.59*highlights,vroot);
-    float crown=step(7.5,uPart)*(1.-step(8.5,uPart));
-    flow=uHair*uHairLight*brushTone*(.69+1.91*highlights+.193*seed+.209*shine);
-    flow*=mix(1.,contrast,.83);
-    flow+=frost*(.027+.35*grain+.137*glint+.13*rim)*groove;
-    flow*=.786+.122*seed+.118*sin(q*.157+.84*vST.y);
-    flow+=jade*shine*(.029+.115*seed+.143*dust);
-    flow*=1.-.22*vroot*(1.-lock);
-    flow*=1.-(.58*crown+.24*(1.-crown))*smoothstep(.01,.77,uGold);
-    flow*=mix(.59,1.12,uHairContrast*.74)*(1.-.482*uGold);
-    if(part==10)flow+=frost*(.033+.162*tone);
-  }else if(part==20){
+  }else if(part==1){
     float fibre=hashH(vec3(floor(vST.x*165.),sign(x),3.86));
     float root=smoothstep(.0,.35,vST.y);
     float tip=smoothstep(.73,1.,vST.y);
@@ -340,16 +248,6 @@ void main(){
     flow=(frost*(.088+.22*fibre+.115*seed)+jade*(.153+.39*grain))*uBrowLight;
 
     alpha*=.41;
-  }else if(part==11){
-    float helix=smoothstep(124.,143.,w);
-    float fold=smoothstep(.01,.16,sampleSheet(vST).r);
-    flow=flow*.96+jade*(.071+.084*fold+.127*rim+.101*helix);
-    flow+=frost*(.067*helix*wrap+.39*grain);
-  }else{
-    vec3 albedo=part==12?vec3(.75,.473,.15):part==13?vec3(.007,.095,.114):vec3(.309,.008,.018);
-    vec3 color=albedo*(.18+.59*wrap+.24*key)+vec3(.68,.52,.42)*(spec+1.36*glint)+vec3(.12,.093,.06)*rim;
-    if(part==12)color*=mix(vec3(1.),uGilt,.42)*uGiltLight;
-    flow=mix(uHair*.114,color,.87)+.073*rim*jade;
   }
   float ev=1.-smoothstep(.18,.85,uBreak+.42*(seed-.5));
   if(ev*uVis<.003||alpha<.002)discard;

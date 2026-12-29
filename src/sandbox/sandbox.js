@@ -81,7 +81,7 @@ function bind(){
     button.onclick=()=>{
       paused=true
       fx.head.enable(!fx.head.enabled)
-      button.textContent=fx.head.enabled?'新版法相':'原版法相'
+      button.textContent=fx.head.enabled?'新版脸模':'原版脸模'
       button.setAttribute('aria-pressed',String(fx.head.enabled))
       dirty=true
     }
@@ -140,7 +140,7 @@ async function addReference(){
       dirty=true
       if(qa&&referenceView)draw()
     }})
-    if(fx.head)$('.meta span').textContent='拖动环绕　滚轮变焦　X 切换法相　C 对照　H 隐藏　V 检视'
+    if(fx.head)$('.meta span').textContent='拖动环绕　滚轮变焦　X 切换脸模　C 对照　H 隐藏　V 检视'
   }catch(error){
     console.warn('视频对照未载入，保留法相打样',error)
   }
@@ -152,7 +152,7 @@ async function start(){
   bind()
   hud.hidden=qa
   if(flags.get('hanli')==='1'&&!fx.head){
-    $('.meta span').textContent='新版头模未载入，已保留原版法相'
+    $('.meta span').textContent='新版头模未载入，已保留原版脸模'
     const retry=$('#hanli')
     retry.textContent='原版 · 重试新版'
     retry.title='头模未载入，点击在当前帧重新加载'

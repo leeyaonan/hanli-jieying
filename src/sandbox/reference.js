@@ -62,7 +62,7 @@ export function reference({flags,hud,refresh}){
     const m=Math.floor(mark/60),s=(Math.floor(mark*100+.0001)/100-m*60).toFixed(2)
     time.textContent=(p2?'约 ':'')+String(m).padStart(2,'0')+':'+s.padStart(5,'0')
     mount.classList.toggle('clean',hud.hidden)
-    label.textContent=enabled?'实时 3D · 新版法相':'实时 3D · 原版法相'
+    label.textContent=enabled?'实时 3D · 新版脸模':'实时 3D · 原版脸模'
     if(!ready)return
     if(paused&&!video.paused)video.pause()
     if(video.playbackRate!==at.rate)video.playbackRate=at.rate

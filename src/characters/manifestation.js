@@ -92,7 +92,7 @@ export async function manifestation(stage,params){
         timeout=setTimeout(()=>reject(Error('韩立头模载入超时')),12000)
       })
       const prepared=await Promise.race([request,limit])
-      head=prepared.attach(bindings[0][1],[front,depth,ink])
+      head=prepared.attach(bindings[0][1])
     }catch(error){
       console.warn('韩立头模未载入，保留原版法相',error)
     }finally{clearTimeout(timeout)}
@@ -120,9 +120,7 @@ export async function manifestation(stage,params){
     el.position.copy(s.uHero.value)
     corona.update(a)
     el.updateMatrixWorld(true)
-    head?.reset()
     if(el.visible)seek(clamp(gestureTime(motion),0,53.92),motion,a.t)
-    if(head&&el.visible)streams.rememberBrow()
     head?.update(a)
     streams.update(a)
   }

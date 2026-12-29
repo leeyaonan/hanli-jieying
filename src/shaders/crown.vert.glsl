@@ -1,3 +1,6 @@
+#if STYLE == 0 && !defined(MOTES)
+uniform float uDiskCrown,uOrbitHeight;
+#endif
 uniform float uAscentPhase,uShaftGain,uBranchMix;
 uniform float uSkyReach,uSkySpan,uBraid,uCrown,uGoldShaft,uSpire,uClock,uAscending,uKnot,uOutwash,uBlossom;
 varying vec3 vHue;
@@ -216,6 +219,14 @@ void main(){
     float legacy=smoothstep(offset,offset+.48,1.-uBranchMix);
     gl_Position.z=mix(gl_Position.z,abs(gl_Position.w)+1.,step(legacy,0.));
     light*=legacy;
+    // Preserve the blue-green background in a close pass over the
+    // disk, but keep this underlayer faint beneath the larger forks.
+    if(uDiskCrown>0.){
+      float near=smoothstep(1.24,2.05,1000.*projectionMatrix[1][1]/max(1.,length(cameraPosition-q)));
+      float high=smoothstep(-142.,184.,q.y-uOrbitHeight);
+      float echo=mix(.144,.825,near)*(.25+.75*high)*(.52+.48*wide);
+      light*=mix(1.,echo,uDiskCrown);
+    }
   #endif
   vFire=light*energy*edge;
 }

@@ -1,4 +1,4 @@
-uniform float uClock;
+uniform float uClock,uDiskCrown;
 varying vec4 vStream;
 varying vec3 vColour;
 varying float vEnergy,vHalfWidth,vRim,vCrest;
@@ -57,5 +57,19 @@ void main(){
   dye=mix(dye,vec3(.012,.96,.49),.29*sheet*(1.-line));
   light+=sheet*(light*(ripple-.62)*.73+.64*body);
   vec3 glow=dye*light+dust*vec3(1.2,1.9,1.49);
+  if(uDiskCrown>0.){
+    // Absorb just enough of the gold behind each fold to separate
+    // near and far layers. The fine strands above stay additive.
+    float depth=uDiskCrown*smoothstep(.18,.65,t);
+    float fold=smoothstep(.33,.77,.49*wisps.g+.25*grain.b+.26*curl);
+    float veil=sd(dx,.67)*(.32+.68*swath);
+    density+=depth*(2.94*body+1.52*veil)*alpha;
+    float grit=n3(vec2(rise*19.+flow,83.*dx+32.*key)+wisps.gb).g;
+    float lace=smoothstep(.2,.79,.57*grit+.64*fold);
+    glow+=depth*veil*(.08+1.82*fold)*lace*vec3(.02,1.14,.54);
+    glow+=depth*fleck*ripple*sat(grit-.48)*vec3(.63,1.26,.87);
+    glow*=mix(vec3(1.),vec3(.63,1.01,.72)+vec3(.19,.05,.42)*grain.b,depth);
+    glow*=1.+depth*(grit-.5)*1.11;
+  }
   gl_FragColor=vec4(glow*alpha,1.-exp(-density));
 }

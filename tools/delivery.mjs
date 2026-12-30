@@ -13,7 +13,9 @@ export function delivery() {
       const [file, query] = id.split('?')
       if (!file.endsWith('.glb') || !new URLSearchParams(query).has('url')) return
       this.addWatchFile(file)
-      const source = await packModel(await readFile(file))
+      // Mu's distribution export already contains meshopt-compressed views.
+      const bytes = await readFile(file)
+      const source = basename(file)==='mu_v004.glb' ? bytes : await packModel(bytes)
       const ref = this.emitFile({type:'asset', name:basename(file), source})
       return 'export default import.meta.ROLLUP_FILE_URL_' + ref
     },
@@ -26,6 +28,7 @@ export function delivery() {
         // Hint only shared models in static HTML. preloadModels starts the
         // jade flask before entry unless the URL requests the original.
         const models = Object.values(bundle).filter(asset =>
+          !asset.names?.includes('feng_v005.glb') &&
           asset.type === 'asset' && asset.fileName.endsWith('.glb') &&
           (lab ? asset.names.includes('faxiang.glb') : !asset.names.includes('jade_flask.glb')))
         // Deterministic hints, starting with the largest transfer.

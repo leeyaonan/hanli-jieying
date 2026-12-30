@@ -7,7 +7,7 @@ import noise from '../../shaders/noise.glsl?raw'
 function pond(pool,s,entrance){
   const mat=pool.material
   mat.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,s,{uPool:U(entrance?1:0)})
+    Object.assign(shader.uniforms,s,{uPool:U(entrance?1:0),uClock:entrance?s.uFlowTime:s.uClock})
     shader.vertexShader='varying vec2 vPool;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\n vPool=position.xz;')
     shader.fragmentShader=noise+'\nvarying vec2 vPool;uniform float uWeather,uClock,uPool,uPointGlow;uniform vec3 uFlashColor;\n'+shader.fragmentShader

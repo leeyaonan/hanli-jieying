@@ -1,3 +1,4 @@
+import {preparePrologue,prologue} from './prologue/index.js'
 import {prepareVoices} from './sound/voices.js'
 import {prepare} from './render/prepare.js'
 import {cadence} from './render/cadence.js'
@@ -35,9 +36,10 @@ function tools(world) {
   addEventListener('resize',()=>{stage.resize();last()})
 }
 
-function play(world,audio){
+function play(world,audio,assets){
   const {stage}=world
   const openingPage=opening(world,main)
+  const prelude=assets?prologue(world,assets,{audio,main,canvas,beginFilm:()=>beginFilm(false),quality:()=>detail,changeQuality,sync}):null
   const budget=cadence(stage,config.dynamicResolution)
   let dirty=true,entered=false,paused=true,hidden=false,scrubbing=false,modal=false
   let time=0,previous=performance.now(),player
@@ -51,6 +53,14 @@ function play(world,audio){
     dirty=true
   })
   const view=transition(stage,controls)
+  if(prelude){
+    const replay=document.createElement('button')
+    replay.textContent='重回序章'
+    replay.type='button'
+    replay.className='back-to-plaza'
+    replay.addEventListener('click',()=>location.reload())
+    main.querySelector('#keys').append(replay)
+  }
   const ui=hud(main,{
     choose,rate:changeRate,captions:toggleCaptions,mute:toggleMute,music:toggleMusic,quality:changeQuality,jump:moveTo,toggle,
     panel:on=>{modal=on;if(on)controls.release();sync()},
@@ -169,13 +179,14 @@ function play(world,audio){
     const opts=controls.read(isStopped()?0:dt*rate)
     opts.blend=view.sample(dt)
     if(time===duration)opts.linger=linger
+    if(prelude)opts.plaza=prelude.film(time)
     player=world.frame(time,view.view,opts)
     audio.tick(player,isStopped(),rate)
     const [width,height]=stage.dimensions()
     ui.paint(player,{view:view.view,rate,paused,captions,detail,muted:audio.muted,musicOn:audio.musicOn,width,height})
     dirty=false
   }
-  openingPage.start(capture=>{
+  function beginFilm(capture){
     entered=true
     canvas.focus({preventScroll:true})
     audio.open()
@@ -187,6 +198,15 @@ function play(world,audio){
     if(start>0&&start<duration)moveTo(start)
     render(0)
     sync()
+  }
+  openingPage.start((capture,film)=>{
+    if(!prelude||film){
+      prelude?.skip()
+      return beginFilm(capture)
+    }
+    canvas.focus({preventScroll:true})
+    prelude.enter(capture)
+    previous=performance.now()
   })
   function tick(now) {
     const waiting=now<waitForOutputUntil&&audio.starting
@@ -196,7 +216,14 @@ function play(world,audio){
     previous=Math.max(now,previous)
     if(!document.hidden){
       if(!entered){
-        openingPage.cover(dt,dirty)
+        if(prelude){
+          if(detail!==stage.quality){
+            budget.reset()
+            stage.setQuality(detail)
+          }
+          budget.frame(dt,prelude.paused)
+          prelude.draw(dt,dirty)
+        }else openingPage.cover(dt,dirty)
         dirty=false
       }else if(time===duration&&!modal&&!scrubbing&&!view.active){
         // Leave the mountain air alive behind the playhead. Idle at
@@ -218,7 +245,7 @@ function play(world,audio){
     requestAnimationFrame(tick)
   }
   if(import.meta.env.DEV&&flags.has('test'))window.__session={
-    world,controls,view,moveTo,stop,choose,render,audio,
+    world,controls,view,moveTo,stop,choose,render,audio,prelude,
     get state(){return {entered,time,paused,hidden,captions,detail,muted:audio.muted,rate,scrubbing,modal,view:view.view,active:view.active,player,locked:controls.locked()}},
   }
   tick(previous)
@@ -226,15 +253,19 @@ function play(world,audio){
 async function start(){
   const show=n=>loading.style.setProperty('--load',n)
   show(.09)
-  const models=preloadModels(fraction=>show(.09+.32*fraction))
-  const ready=Promise.all([makeWorld(canvas),models])
+  const independent=!qa&&!flags.has('t')
+  let loaded=0,characters=0
+  const progress=()=>show(.09+.326*(independent?.94*loaded+.06*characters:loaded))
+  const models=preloadModels(n=>{loaded=n;progress()})
+  const cast=independent?preparePrologue(n=>{characters=n;progress()}):null
+  const ready=Promise.all([makeWorld(canvas,independent),models,cast])
   const audio=qa?null:soundtrack(!!config.muted)
   if(!qa)prepareVoices()
-  const [world]=await ready
+  const [world,,assets]=await ready
   show(.43)
   if(!qa||flags.has('warm'))await prepare(world,show)
   if(qa)tools(world)
-  else play(world,audio)
+  else play(world,audio,assets)
   loading.hidden=true
 }
 function showFailure(error){

@@ -139,8 +139,8 @@ export function firstWave({scene,s},mu) {
     bands.uReach.value=reach
     stars.visible=finger>.0001
     hand.uFinger.value=finger
-    one.set(.038,0,0).applyMatrix4(joints.Index3.matrixWorld)
-    two.set(.031,0,0).applyMatrix4(joints.Middle3.matrixWorld)
+    one.set(.007065952,-.020824969,.001183618).applyMatrix4(joints.Index3.matrixWorld)
+    two.set(.012430757,-.026080966,.001575775).applyMatrix4(joints.Middle3.matrixWorld)
     middle.lerpVectors(one,two,.5)
     jade.intensity=.0035*finger
     jade.position.copy(middle)

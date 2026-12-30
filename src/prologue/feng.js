@@ -211,7 +211,7 @@ export function createFeng(asset,origin,court,emit){
         pose()
         const at=r.point('RightHand')
         at.y=.022
-        emit({type:'ground',at,power:move.power})
+        if(returning)emit({type:'ground',at,power:move.power})
       }
     }else if(kind==='rise'){
       if(t>=recovery.at(-1)[0])stand(player,returning)
@@ -226,6 +226,31 @@ export function createFeng(asset,origin,court,emit){
       if(u>=1||stop){f.t=0;f.kind='idle'}
     }
   }
+  // Cache only the motion state at each 30 Hz boundary of the twelve-second
+  // handoff. Sample the remainder from that boundary, never from the last
+  // render. Replay and reverse seeks preserve the actual landing and marks.
+  function takeoff(player){
+    function capture(){
+      const {yaw,h,kind,t,progress}=f
+      return {body:{yaw,h,kind,t,progress},at:f.p.clone(),move:move&&{...move},face:face.snapshot()}
+    }
+    const frames=[capture()]
+    return time=>{
+      const i=Math.floor(time*30)
+      const state=frames[Math.min(i,frames.length-1)]
+      Object.assign(f,state.body)
+      f.p.copy(state.at)
+      move=state.move&&{...state.move}
+      face.restore(state.face)
+      while(frames.length<=i){
+        tick(1/30,player,false)
+        frames.push(capture())
+      }
+      const remainder=time-i/30
+      if(remainder>0)tick(remainder,player,false)
+      pose()
+    }
+  }
   function obstacles(){
     const root={x:f.p.x,z:f.p.z,radius:.412}
     if(f.kind!=='rise')return [root]
@@ -234,5 +259,5 @@ export function createFeng(asset,origin,court,emit){
   }
   reset()
   face=flinch(f)
-  return Object.assign(f,{pose,reset,approach,tick,hit,cheekHit,obstacles,makeRoom})
+  return Object.assign(f,{pose,reset,approach,tick,hit,cheekHit,obstacles,makeRoom,takeoff})
 }

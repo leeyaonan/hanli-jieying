@@ -53,7 +53,7 @@ export function prologue(world,assets,options){
   const camera=prologueCamera(game,PLAZA)
   const audience=applause(game,crowd.plaza,event)
   const events=[]
-  let phase='cover',paused=false,leaving=0,filmTime=0,position,face
+  let phase='cover',paused=false,leaving=0,filmStart=0,sampleFeng,position,face
   const plaza={
     active:true,time:0,center:PLAZA.clone(),
     look(c){
@@ -203,7 +203,8 @@ export function prologue(world,assets,options){
       m.pose()
       if(leaving>=.84){
         phase='film'
-        filmTime=0
+        filmStart=game.elapsed
+        sampleFeng=f.takeoff(m.p.clone())
         plaza.active=false
         m.r.carrier.visible=false
         smoothEdges.enabled=false
@@ -222,26 +223,23 @@ export function prologue(world,assets,options){
   }
   function skip(){
     phase='skipped'
+    plaza.active=false
     root.visible=false
+    crowd.restoreStandIn()
     smoothEdges.enabled=false
     stage.lens.uniforms.uLensGrain.value=originalGrain
     stage.camera.userData.portrait=null
     hud.hide()
   }
   function film(time){
-    if(phase==='skipped')return
-    // Continue the very same landing, recovery or step away from the rug.
+    if(phase!=='film')return
+    // Crowd gestures share the departure clock even on a backward seek.
+    plaza.time=game.elapsed=filmStart+time
     root.visible=time<12
-    if(!root.visible)return
-    const dt=Math.min(7,Math.max(0,time-filmTime))
-    if(dt){
-      for(let i=0;i<dt;i+=1/30)f.tick(Math.min(dt-i,1/30),m.p,false)
-      game.elapsed+=dt
-      f.pose()
+    if(root.visible){
+      sampleFeng(time)
+      paintShadows()
     }
-    filmTime=time
-    plaza.time=game.elapsed
-    paintShadows()
     return plaza
   }
   return {enter,skip,draw,film,game,fx,sfx,controls,command,camera,events,advance,paint,depart,reset,plaza,root,

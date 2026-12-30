@@ -1,6 +1,6 @@
 import test,{beforeEach} from 'node:test'
 import assert from 'node:assert/strict'
-import {Quaternion} from 'three'
+import {PerspectiveCamera,Quaternion,Scene,Vector2} from 'three'
 import {actors} from './actors.mjs'
 import {combat,maxRange} from '../../src/prologue/combat.js'
 import {v,arena,inner,exit,exitRadius,stepIn,spawn,start,heading,distance} from '../../src/prologue/arena.js'
@@ -17,6 +17,93 @@ const reset=()=>{game.reset();events.length=0}
 const right=t=>{press('charge');tick(t);press('release')}
 const originalWalls=court.walls.length
 beforeEach(()=>{court.walls.length=originalWalls;reset()})
+
+test('互动时只保留 48 人，跳过后恢复正片同一名起身弟子、投影和足底阴影',async t=>{
+  // Resolve the game's GLSL and JSON imports without listening on any port.
+  // Replace only the HTTP loader so Node reads the same two GLBs from disk.
+  const {createServer}=await import('vite')
+  const vite=await createServer({
+    configFile:false,server:{middlewareMode:true,ws:false,hmr:false,watch:null},optimizeDeps:{noDiscovery:true},
+    plugins:[{name:'disciple-files',enforce:'pre',load(id){
+      if(id.endsWith('/src/characters/asset.js'))return `
+        import {readFile} from 'node:fs/promises'
+        import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+        export async function actor(name){
+          const b=await readFile('assets/models/'+name+'.glb')
+          const {scene}=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'')
+          return {meshes:scene.children}
+        }`
+    }}],
+  })
+  t.after(()=>vite.close())
+  const {gathering}=await vite.ssrLoadModule('/src/characters/gathering.js')
+  const stage={scene:new Scene(),camera:new PerspectiveCamera(),
+    s:{uHigh:{value:1},uCss:{value:new Vector2(1280,720)}},
+    sky:{sun:{shadow:{getFrustum:()=>({intersectsSphere:()=>true})}}}}
+  const crowd=await gathering(stage,null,true),direct=await gathering(stage,null,false)
+  function sample(c,t,visible){
+    const {batches,shadows,people,origin}=c.byPlace.find(p=>p.start)
+    stage.camera.position.copy(origin)
+    c.update({t})
+    c.cull({t},{intersectsSphere:()=>visible})
+    let cast=0,lit=0
+    for(const {batch} of batches){
+      batch.onBeforeShadow()
+      cast+=batch.count
+      batch.onAfterShadow()
+      lit+=batch.count
+    }
+    assert.equal(cast,people.length)
+    assert.equal(lit,visible?people.length:0)
+    assert.equal(shadows.count,people.length)
+    return people.map((o,i)=>{
+      assert.equal(i,o.uid)
+      assert.deepEqual(shadows.instanceMatrix.array.slice(16*i,16*i+16),Float32Array.from(o.matrix.elements))
+      return [o.role,o.variant,...o.matrix.elements,o.knees.getX(o.i)]
+    })
+  }
+  assert.equal(crowd.plaza.length,48)
+  assert.ok(!crowd.plaza.some(o=>o.role==='K'))
+  sample(crowd,0,true)
+  sample(crowd,1.5,false)
+  crowd.restoreStandIn()
+  crowd.restoreStandIn()
+  assert.equal(crowd.plaza.length,49)
+  assert.equal(crowd.plaza.filter(o=>o.role==='K').length,1)
+  for(const time of [0,.8,1.5,3.2,0])for(const visible of [true,false]){
+    assert.deepEqual(sample(crowd,time,visible),sample(direct,time,visible))
+  }
+})
+
+test('起飞后重播和倒拖还原起身、让路、姿势与掌印，不再触发落地和脚步',()=>{
+  for(const start of ['rise','aside']){
+    reset()
+    if(start==='rise'){
+      f.hit(Math.PI,1,m.p,4)
+      f.makeRoom()
+    }else{
+      f.p.copy(exit).add(v(-1,0,0))
+      f.makeRoom()
+    }
+    tick(.84)
+    assert.equal(f.kind,start)
+    const seek=f.takeoff(exit),n=events.length
+    const read=()=>[f.kind,f.t,f.frame,f.yaw,f.h,f.marks,...f.p.toArray(),
+      ...f.r.point('Head').toArray(),...f.r.point('RightHand').toArray()]
+    const initial=read(),expected=new Map()
+    for(const t of [0,.081,.26,.91,1.13,3.72,11.99]){
+      seek(t)
+      expected.set(t,read())
+    }
+    assert.deepEqual(expected.get(0),initial)
+    assert.equal(f.kind,'idle')
+    for(const t of [0,1.13,.081,11.99,.91,3.72,.26,0]){
+      seek(t)
+      assert.deepEqual(read(),expected.get(t))
+    }
+    assert.equal(events.length,n)
+  }
+})
 
 test('视角落稳才走近，五步后留出掌距，等待不会代打',()=>{
   game.greet()

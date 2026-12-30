@@ -64,7 +64,7 @@ function orderValleyMist({clouds,camera,scene,s}) {
   }
 }
 
-export async function makeWorld(canvas) {
+export async function makeWorld(canvas,interactive=false) {
   const stage=createStage(canvas,params,{falls:runningWater,landmark:summitHall})
   const {s,camera}=stage
   const frustum=new Frustum(),viewProjection=new Matrix4()
@@ -76,7 +76,7 @@ export async function makeWorld(canvas) {
   const ranges=addRanges(stage)
   const sites=makeSites(stage)
   const [rug,crowd,mu,fx,titles]=await Promise.all([
-    flyingSilk(stage),gathering(stage,sites),createMu(stage),manifestation(stage,params),afterword(stage),
+    flyingSilk(stage),gathering(stage,sites,interactive),createMu(stage),manifestation(stage,params),afterword(stage),
   ])
   const casting=casterIndex(stage,mu,crowd)
   const firstLight=score.byKey.get(edit.manifest.begin).cueIn
@@ -100,6 +100,7 @@ export async function makeWorld(canvas) {
       p.p.addScaledVector(p.rate,advance/p.velocity)
       p.cover=args.cover
     }
+    if(args.plaza?.active)p.flow=args.plaza.time
     s.uFlowTime.value=p.flow
     p.track=track
     p.line=sayingAt(p.t)
@@ -119,7 +120,7 @@ export async function makeWorld(canvas) {
     p.summit.y+=apparition.elevation
     rug.update(p)
     const gesture=p.t>=116?react(p,walk.active?walk.here:p.p):undefined
-    crowd.update(p,args.reaction?()=>args.reaction:gesture)
+    crowd.update(p,args.reaction?()=>args.reaction:gesture,args.plaza)
     const push=walk.active&&args.walk?.dt>0?recoil(p.t,walk.here):0
     walk.move(p,push?{...args.walk,push}:args.walk)
     // Expose live clearances only after WASD has taken over from S089.
@@ -146,7 +147,11 @@ export async function makeWorld(canvas) {
     after(p)
     vault(p)
     recall(p)
-    lenses.aim(mode,p,args)
+    mu.hero.visible=!args.plaza?.active
+    if(args.plaza?.active){
+      rug.platform.visible=false
+      args.plaza.look(camera)
+    }else lenses.aim(mode,p,args)
     if(local>=0){
       // Share the lab's gesture clock, rig and lights.
       s.uDay.value=0
@@ -155,10 +160,12 @@ export async function makeWorld(canvas) {
     orderMist(p)
     const dist=camera.position.distanceTo(mu.head)
     const enabled=mode===1&&!args.pose?0:1
-    const blur=enabled*(1.-smooth(1.54,4.1,dist))*smooth(.47,1.06,dist)
-    volume.focus(dist,.0067*blur,p.energy.crestWind,p.energy.releaseMist+p.energy.unseal)
+    const blur=args.plaza?.active?0:enabled*(1.-smooth(1.54,4.1,dist))*smooth(.47,1.06,dist)
+    const focus=args.plaza?.active?camera.userData.portrait:null
+    volume.focus(focus?.depth??dist,focus?.aperture??.0067*blur,p.energy.crestWind,p.energy.releaseMist+p.energy.unseal)
     frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     ranges.update(camera,frustum)
+    if(args.plaza?.active)p.closeCourt=args.plaza.center
     sites.update(p,frustum)
     crowd.cull(p,frustum)
     return p

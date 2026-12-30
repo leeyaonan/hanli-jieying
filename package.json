@@ -10,6 +10,8 @@
     "check:dist": "node tools/check-dist.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "check:assets": "node tools/check-assets.mjs",
+    "test": "node --test tools/prologue/logic.test.mjs",
+    "test:prologue": "node tools/prologue/production.mjs",
     "smoke": "node tools/smoke.mjs"
   },
   "dependencies": {

@@ -154,7 +154,7 @@ function outfit(mat,s){
   }
   return {m,z}
 }
-export async function gathering(stage,sites){
+export async function gathering(stage,sites,interactive=false){
   const {s,scene,camera}=stage
   const [men,women]=await Promise.all([actor('crowd_m'),actor('crowd_w')])
   const r=rng(630274),disciplines=[],plaza=[]
@@ -162,6 +162,8 @@ export async function gathering(stage,sites){
   const byPlace=[]
   const test=new T.Sphere(undefined,1.57)
   for(const start of [false,true]) {
+    // Preserve the departure cast exactly, including the seeded variations.
+    // Only K is replaced by the independently rigged actor in the prologue.
     const list=start?departure:attendance.people
     const origin=start?PLAZA:HALL
     const group=new T.Group()
@@ -205,11 +207,11 @@ export async function gathering(stage,sites){
       // wherever the volume can still reach them.
       const reach=new T.Sphere(origin.clone(),0)
       batch.onBeforeShadow=()=>{
-        batch.count=stage.sky.sun.shadow.getFrustum().intersectsSphere(reach)?count:0
+        batch.count=stage.sky.sun.shadow.getFrustum().intersectsSphere(reach)?members.length:0
       }
       batch.onAfterShadow=()=>{batch.count=lit}
       const upload=frustum=>{
-        let front=0,back=count,nearest=Infinity
+        let front=0,back=members.length,nearest=Infinity
         reach.radius=0
         for(const person of members){
           test.center.copy(person.position)
@@ -242,22 +244,24 @@ export async function gathering(stage,sites){
         else if(role==='P')dye.setXYZW(i,1.117+.32*t,.862+.031*sat,1.291+.091*t,1.54)
         else dye.setXYZW(i,.49+.49*t,.507+.522*sat,.654+.742*t,q)
         style.setXYZW(i,q,sex,kind,sex?length*.183:length>.439?.23*r():.484+r()*.163)
+        if(start&&interactive&&role==='K')return
         const yaw=role==='K'?1.312:start?Math.atan2(29-x,-4.1-z)+(q-.5)*.64:Math.PI+Math.atan2(x,25.-z*.2)*.58+(q-.5)*.448
         people.push({x,z,role,sex,kind,height,waist,yaw,a,b,c,q,i,pose,arms,knees,batch,uid:people.length,matrix:new T.Matrix4(),
           position:origin.clone().add(V(x,0,z)),radius:sex?.253:.282})
         members.push(people.at(-1))
       })
     }
+    shadows.count=people.length
     byPlace.push({start,group,shadows,batches,people,origin})
   }
-  function update(p,reaction) {
+  function update(p,reaction,plaza) {
     for(const location of byPlace){
       const {start,shadows,people,origin}=location
       if((start&&p.t>33)||(!start&&p.t<93))continue
       for(const o of people){
         const {i,x,z,a,b,c,q,sex,height,waist}=o
         const t=p.t
-        const phase=t*(1.361+q*.282)+a*19.533
+        const phase=(start&&plaza?plaza.time:t)*(1.361+q*.282)+a*19.533
         const blink=Math.sin(phase*.431)
         const move=.027*Math.sin(phase)
         const yaw=o.yaw+.046*blink
@@ -281,6 +285,7 @@ export async function gathering(stage,sites){
         o.arms.setXYZW(i,rest+lArm*(.946+.212*a),rest*.719+rArm*(.971+.164*b),q, c*.391+shield*.591)
         let dx=pose?.dx??0,dz=pose?.dz??0
         let heading=yaw+(pose?.turn??0)
+        if(start&&plaza)heading=plaza.spectator(o,heading)
         if(o.role==='K'){
           // S003. One man in the departure group, on the ground, then
           // steadying himself on one hand while the carpet rises.

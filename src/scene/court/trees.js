@@ -178,7 +178,7 @@ export function plants(parent,s,seed){
     const depth=new T.MeshDepthMaterial({...setup,depthPacking:T.RGBADepthPacking})
     for(const m of [mat,depth]){
       m.onBeforeCompile=shader=>{
-        Object.assign(shader.uniforms,s)
+        Object.assign(shader.uniforms,s,{uClock:s.uFlowTime})
         shader.vertexShader='uniform float uClock,uWind;\n'+shader.vertexShader
           .replace('#include <begin_vertex>',`#include <begin_vertex>
             float wind=sin(1.71*uClock+position.x*.64+position.z*.51)+.46*sin(uClock*2.62+position.y*1.7);

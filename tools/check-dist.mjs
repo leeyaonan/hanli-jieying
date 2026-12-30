@@ -43,8 +43,10 @@ function content({doc,bin}, i) {
 }
 
 await MeshoptDecoder.ready
-assert.equal(assets.length,5)
-assert.deepEqual(hints('index.html').sort(),assets.sort())
+assert.equal(assets.length,6)
+const shared = assets.filter(f=>!f.startsWith('jade_flask-'))
+assert.equal(shared.length,5)
+assert.deepEqual(hints('index.html').sort(),shared.sort())
 assert.deepEqual(hints('src/sandbox/faxiang.html'),assets.filter(f=>f.startsWith('faxiang-')))
 // An audio-free build can still play synthesized music. Check the actual
 // entry script so stale recordings left in the output cannot mask a problem.
@@ -81,7 +83,7 @@ for (const name of ['mu-expression.png','jade-contact.png']) {
     'Missing or modified inline texture: '+name)
 }
 let original = 0, delivered = 0, views = 0
-for (const name of ['crowd_m','crowd_w','mupeiling','mupeiling_arms','faxiang']) {
+for (const name of ['crowd_m','crowd_w','mupeiling','mupeiling_arms','faxiang','jade_flask']) {
   const file = assets.find(f=>f.startsWith(name+'-'))
   assert(file,'Missing production GLB: '+name)
   const raw = readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url))

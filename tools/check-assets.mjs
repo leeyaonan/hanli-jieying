@@ -7,6 +7,7 @@ const specs = {
   faxiang: ['_WEAVE _FORM _RELIEF _PROFILE _MOUTH _CARVE _FACETS', 'Spine Head PalmL PalmR CarpalR IndexL3 IndexR3'],
   mupeiling: ['TEXCOORD_0 _PALETTE _DRAPE', 'Root Chest Head Jaw HairRoot HairTail CuffR BootL'],
   mupeiling_arms: ['TEXCOORD_0 _TONES _DIGIT _SHELTER', 'Bracer Wrist Index1 Little3 Thumb3'],
+  mu_v004: ['', 'Root Pelvis Chest Head Hand_R Hand_L UpperArm_R Forearm_R Middle1_R'],
   crowd_m: ['TEXCOORD_0 _CAST _CLOAK'],
   crowd_w: ['TEXCOORD_0 _CAST _CLOAK'],
   jade_flask: ['TEXCOORD_0'],
@@ -19,13 +20,27 @@ for (const [name,[attributes,joints]] of Object.entries(specs)) {
   const end = 20 + u32(12)
   check(u32(16)===0x4e4f534a && u32(end+4)===0x004e4942 && end+8+u32(end)===bytes.length,'JSON + BIN chunks')
   const doc = JSON.parse(bytes.subarray(20,end))
-  check(doc.buffers.length===1 && doc.buffers[0].byteLength<=u32(end),'binary data')
+  check(doc.buffers.length===(name==='mu_v004'?2:1) && doc.buffers[0].byteLength<=u32(end),'binary data')
   for (const ref of [...doc.buffers,...doc.images??[]]) check(!ref.uri || ref.uri.startsWith('data:'),'external dependency')
-  for (const v of doc.bufferViews) check((v.byteOffset??0)+v.byteLength<=doc.buffers[0].byteLength,'bufferView range')
+  for (const v of doc.bufferViews) check((v.byteOffset??0)+v.byteLength<=doc.buffers[v.buffer].byteLength,'bufferView range')
+  if(name==='mu_v004'){
+    const ext='EXT_meshopt_compression'
+    check(doc.asset.extras.version==='v004'&&doc.extensionsRequired.includes(ext),'runtime export')
+    check(doc.buffers[1].extensions[ext].fallback,'logical buffer')
+    for(const view of doc.bufferViews){
+      if(view.buffer===0)continue
+      const e=view.extensions[ext]
+      check(e.buffer===0&&e.byteOffset+e.byteLength<=doc.buffers[0].byteLength,'meshopt range')
+    }
+    check(doc.images.length===22&&doc.images.every(i=>i.bufferView!=null),'embedded textures')
+    check(doc.animations.length===23&&doc.animations.every((a,i)=>
+      a.name.startsWith('MPL_'+String(i+1).padStart(2,'0')+'_')&&a.channels.length),'action sequence')
+    check(doc.skins[0].joints.length===164,'joints')
+  }
   let triangles = 0
   const primitives = doc.meshes.flatMap(mesh=>mesh.primitives)
   check(primitives.length,'no geometry')
-  const required = ['POSITION','NORMAL',...attributes.split(' ')]
+  const required = ['POSITION','NORMAL',...attributes.split(' ').filter(Boolean)]
   if (joints) required.push('JOINTS_0','WEIGHTS_0')
   for (const [id,p] of primitives.entries()) {
     check((p.mode??4)===4 && doc.accessors[p.indices]?.count%3===0,'indexed triangles')

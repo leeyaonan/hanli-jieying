@@ -13,7 +13,9 @@ export function delivery() {
       const [file, query] = id.split('?')
       if (!file.endsWith('.glb') || !new URLSearchParams(query).has('url')) return
       this.addWatchFile(file)
-      const source = await packModel(await readFile(file))
+      // Mu's distribution export already contains meshopt-compressed views.
+      const bytes = await readFile(file)
+      const source = basename(file)==='mu_v004.glb' ? bytes : await packModel(bytes)
       const ref = this.emitFile({type:'asset', name:basename(file), source})
       return 'export default import.meta.ROLLUP_FILE_URL_' + ref
     },

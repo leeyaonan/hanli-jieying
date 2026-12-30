@@ -9,7 +9,7 @@ import {join} from 'node:path'
 const site = new URL(process.argv[2] || 'http://127.0.0.1:5173/')
 const retry = process.argv.includes('--retry')
 const originalFlask = process.argv.includes('--original-flask')
-const expected = originalFlask ? 5 : 6
+const expected = originalFlask ? 4 : 5
 assert.ok(site.protocol==='http:' && site.hostname==='127.0.0.1' && site.pathname.endsWith('/'),
   'Use a local address ending in /')
 const executablePath = [
@@ -48,7 +48,7 @@ try {
   page.on('request',req=>{
     const url = req.url()
     if (retry && !interrupted && url.startsWith(site.href) && req.resourceType()!=='script'
-        && /\/mupeiling(?:-[\w-]+)?\.glb$/.test(new URL(url).pathname)) {
+        && /\/mu_v004(?:-[\w-]+)?\.glb$/.test(new URL(url).pathname)) {
       interrupted = true
       return req.abort('connectionreset')
     }

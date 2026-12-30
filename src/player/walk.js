@@ -15,7 +15,7 @@ export function walker(crowd,site){
   const obstacles=site.blocks.map(({x,z,radius})=>({position:V(x+BASIN.x,TERRACE,z+BASIN.z),radius}))
   const solids=obstacles.concat(crowd.people)
   const here=V(),velocity=V(),safe=V()
-  let active=false,phase=0,advance=0
+  let active=false,phase=0,advance=0,left=0,backward=0
   function bound(p){
     const u=p.x-BASIN.x,v=p.z-BASIN.z
     const d=Math.max(.001,Math.hypot(u,v))
@@ -47,7 +47,7 @@ export function walker(crowd,site){
   function clear(){
     active=false
     velocity.set(0,0,0)
-    advance=0
+    advance=left=backward=0
   }
   function move(p,{x=0,z=0,yaw=0,dt=0,push=0}={}){
     if(!p.landed){clear();return}
@@ -80,6 +80,15 @@ export function walker(crowd,site){
     const distance=here.distanceTo(last)
     phase+=distance*Math.PI/edit.flight.stepLength
     if(seconds>0)advance=lerp(advance,clamp(distance/seconds/1.73,0,1.),1.-Math.exp(-seconds*19.))
+    // Project the resolved step into the rider's frame. Keep its direction
+    // while easing to rest, even when the next update has zero duration.
+    if(distance>1e-6){
+      const dx=(here.x-last.x)/distance,dz=(here.z-last.z)/distance
+      const c=Math.cos(p.heading),s=Math.sin(p.heading)
+      left=-dx*c+dz*s
+      backward=dx*s+dz*c
+    }
+    p.walkLeft=left;p.walkBack=backward
     p.foot=advance;p.stride=phase
     p.velocity=seconds>0?distance/seconds:0
     p.p.copy(here)

@@ -10,8 +10,32 @@ mat2 pivot2(float angle) {
   float c=cos(angle),s=sin(angle);
   return mat2(c,s,-s,c);
 }
+// Minimal rotation from a scanned arm segment to its posed direction.
+vec3 aimSegment(vec3 value,vec3 from,vec3 to){
+  vec3 a=normalize(from),b=normalize(to),k=cross(a,b);
+  return value+cross(k,value)+cross(k,cross(k,value))/max(.001,1.+dot(a,b));
+}
+void applaud(inout vec3 p,inout vec3 n,float s,float mask,float woman){
+  float weight=-iKnees.y;
+  float gap=iKnees.z;
+  vec3 base=vec3(s*.185,mix(1.343,1.298,woman),-.019);
+  vec3 oldElbow=mix(vec3(s*.227,1.056,-.029),s>0.?vec3(.175,1.049,.042):vec3(-.19,1.051,-.024),woman);
+  vec3 oldHand=mix(vec3(s*.248,.811,-.006),s>0.?vec3(.175,.867,.109):vec3(-.22,.856,.036),woman);
+  vec3 elbow=base+normalize(vec3(s*.023,-.194,.178))*length(oldElbow-base);
+  vec3 palm=vec3(s*(.022+gap*.159),mix(1.237,1.183,woman)+iChoice.x*.077,.347-.045*woman);
+  vec3 upper=aimSegment(p-base,oldElbow-base,elbow-base)+base;
+  vec3 lower=aimSegment(p-oldElbow,oldHand-oldElbow,palm-elbow);
+  float fore=1.-smoothstep(oldElbow.y-.061,oldElbow.y+.068,p.y);
+  float wrist=1.-smoothstep(oldHand.y,oldElbow.y,p.y);
+  lower+=(palm-elbow-aimSegment(oldHand-oldElbow,oldHand-oldElbow,palm-elbow))*wrist;
+  vec3 n1=aimSegment(n,oldElbow-base,elbow-base);
+  vec3 n2=aimSegment(n,oldHand-oldElbow,palm-elbow);
+  p=mix(p,mix(upper,lower+elbow,fore),mask*weight);
+  n=mix(n,mix(n1,n2,fore),mask*weight);
+}
 void bendShoulder(inout vec3 p,inout vec3 n,float s,float influence,float amount,float woman) {
   if(influence<.001)return;
+  if(iKnees.y<-.0001){applaud(p,n,s,influence,woman);return;}
   float sex=woman;
   float seed=iChoice.x;
   vec3 shoulder=vec3(s*.185,mix(1.343,1.298,sex),.0);
@@ -116,7 +140,7 @@ void animateCast(out vec3 p,out vec3 n){
   // Bend the existing robe with shin, thigh and hip arcs. No instance
   // translation in height: keep the boot soles on the stone.
   float squat=min(mix(1.111,1.425,step(2.4,iFibre.a)),iKnees.x);
-  float stepWidth=iKnees.y;
+  float stepWidth=max(0.,iKnees.y);
   if(squat+stepWidth>.0001){
     float calf=1.11*squat;
     float thigh=-.977*squat;

@@ -43,8 +43,8 @@ function content({doc,bin}, i) {
 }
 
 await MeshoptDecoder.ready
-assert.equal(assets.length,5)
-const shared = assets.filter(f=>!f.startsWith('jade_flask-'))
+assert.equal(assets.length,6)
+const shared = assets.filter(f=>!/^(jade_flask|feng_v005)-/.test(f))
 assert.equal(shared.length,4)
 assert.deepEqual(hints('index.html').sort(),shared.sort())
 assert.deepEqual(hints('src/sandbox/faxiang.html'),assets.filter(f=>f.startsWith('faxiang-')))
@@ -82,8 +82,20 @@ for (const name of ['jade-contact.png']) {
   assert(scripts.some(js=>js.includes('data:image/png;base64,'+png.toString('base64'))),
     'Missing or modified inline texture: '+name)
 }
+for (const [directory,names,extension] of [
+  ['audio/prologue',['encounter','cheer','palm'],'mp3'],
+  ['carpet/v001',['silk','zones','params','stitch','weave'],'png']
+]) {
+  for(const stem of names){
+    const file=files.find(f=>f.startsWith(stem+'-')&&f.endsWith('.'+extension))
+    assert(file&&scripts.some(js=>js.includes(file)), 'Missing runtime resource: '+stem)
+    const raw=readFileSync(new URL('../assets/'+directory+'/'+stem+'.'+extension,import.meta.url))
+    assert(readFileSync(new URL('assets/'+file,root)).equals(raw),'Changed resource: '+file)
+  }
+  console.log('OK ·',names.length,directory,'files referenced and unchanged')
+}
 let original = 0, delivered = 0, views = 0
-for (const name of ['crowd_m','crowd_w','mu_v004','faxiang','jade_flask']) {
+for (const name of ['crowd_m','crowd_w','mu_v004','feng_v005','faxiang','jade_flask']) {
   const file = assets.find(f=>f.startsWith(name+'-'))
   assert(file,'Missing production GLB: '+name)
   const raw = readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url))

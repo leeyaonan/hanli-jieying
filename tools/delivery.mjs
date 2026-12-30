@@ -28,6 +28,7 @@ export function delivery() {
         // Hint only shared models in static HTML. preloadModels starts the
         // jade flask before entry unless the URL requests the original.
         const models = Object.values(bundle).filter(asset =>
+          !asset.names?.includes('feng_v005.glb') &&
           asset.type === 'asset' && asset.fileName.endsWith('.glb') &&
           (lab ? asset.names.includes('faxiang.glb') : !asset.names.includes('jade_flask.glb')))
         // Deterministic hints, starting with the largest transfer.

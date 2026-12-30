@@ -161,9 +161,10 @@ export function makeSites({scene,s,renderer,sky,camera}){
       ||(garden.area.visible&&frustum.intersectsBox(ledge))
       ||(plaza.area.visible&&frustum.intersectsBox(hall))
     const seated=p.t>109
-    const size=seated?18.41:p.t<11?39.8:3.1
+    const size=p.closeCourt?10.5:seated?18.41:p.t<11?39.8:3.1
     sun.target.position.copy(seated?HALL:p.t<11?TAKEOFF:p.p)
-    if(seated)sun.target.position.z+=7.58
+    if(p.closeCourt)sun.target.position.copy(p.closeCourt)
+    else if(seated)sun.target.position.z+=7.58
     else if(p.t<11)sun.target.position.x-=11.5
     if(span!==size){
       sc.left=sc.bottom=-size

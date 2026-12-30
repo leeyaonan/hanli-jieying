@@ -8,6 +8,7 @@ const specs = {
   mupeiling: ['TEXCOORD_0 _PALETTE _DRAPE', 'Root Chest Head Jaw HairRoot HairTail CuffR BootL'],
   mupeiling_arms: ['TEXCOORD_0 _TONES _DIGIT _SHELTER', 'Bracer Wrist Index1 Little3 Thumb3'],
   mu_v004: ['', 'Root Pelvis Chest Head Hand_R Hand_L UpperArm_R Forearm_R Middle1_R'],
+  feng_v005: ['TEXCOORD_0','mixamorig:Hips mixamorig:Head mixamorig:RightHand FG_Ribbon_1_1'],
   crowd_m: ['TEXCOORD_0 _CAST _CLOAK'],
   crowd_w: ['TEXCOORD_0 _CAST _CLOAK'],
   jade_flask: ['TEXCOORD_0'],
@@ -23,6 +24,7 @@ for (const [name,[attributes,joints]] of Object.entries(specs)) {
   check(doc.buffers.length===(name==='mu_v004'?2:1) && doc.buffers[0].byteLength<=u32(end),'binary data')
   for (const ref of [...doc.buffers,...doc.images??[]]) check(!ref.uri || ref.uri.startsWith('data:'),'external dependency')
   for (const v of doc.bufferViews) check((v.byteOffset??0)+v.byteLength<=doc.buffers[v.buffer].byteLength,'bufferView range')
+  if(name==='feng_v005')check(doc.animations.length===6&&doc.images.every(i=>i.bufferView!=null),'Feng rig and textures')
   if(name==='mu_v004'){
     const ext='EXT_meshopt_compression'
     check(doc.asset.extras.version==='v004'&&doc.extensionsRequired.includes(ext),'runtime export')

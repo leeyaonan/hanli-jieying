@@ -1,33 +1,47 @@
 # 韩立结婴 · 慕沛灵视角
 
-![开篇，慕沛灵乘红毯掠过落云宗的瀑布与云海](docs/images/cover.jpg)
+![慕沛灵在落云宗殿前，首页可选择进入剧情或直接观看正片](docs/images/cover.jpg)
 
-**五分钟，五种视角，一场发生在落云宗上空的天地异象。** 从慕沛灵眼中望出去，先是毯边掠过的山尖，接着是逆风而来的灵潮。等你走到观礼台，抬头就能看见韩立在云中结印。
+**从殿前的一次相遇，到五分钟的结婴异象。** 从慕沛灵眼中望出去，先是毯边掠过的山尖，接着是逆风而来的灵潮。等你走到观礼台，抬头就能看见韩立在云中结印。
 
 [本地运行](#本地运行) · [画面与时间点](#画面与时间点) · [操作](#操作) · [改一处试试](#改一处试试) · [模型与贴图](assets/README.md) · [构建与预览](#构建与预览) · [参与开发](CONTRIBUTING.md)
 
 这是《凡人修仙传》的非官方同人项目。场景由 **Three.js、WebGL 2 和 GLSL** 实时绘制。你可以在同一秒切换镜头，绕到人物侧面看动作，也可以落地后自己走上观礼台。全程无需视频文件、后端服务或建模平台账号。
 
+## 重制预览 · v2.0.0-alpha.5
+
+本轮接入了慕沛灵、青玉酒葫芦、红绫飞毯、天地异象、互动序章和六款观礼弟子。序章与正片共用同一份慕沛灵模型。韩立法相仍沿用初版。
+
 ## 本地运行
 
-推荐 Node.js 22.12 或更新的 22.x、npm 10 和开启硬件加速的桌面浏览器。仓库包含六个模型和四条音轨，直接用普通 Git 克隆即可。
+推荐 Node.js 22.12 或更新的 22.x、npm 10 和开启硬件加速的桌面浏览器。运行所需的模型、贴图和声音随 Git 提供。首次加载需要解码约 114 MiB 模型，建议在桌面电脑打开。
 
 ```sh
-git clone https://github.com/leeyaonan/hanli-jieying.git
+git clone --branch integration/remake --single-branch https://github.com/leeyaonan/hanli-jieying.git
 cd hanli-jieying
 npm ci
 npm run dev -- --port 5173 --strictPort
 ```
 
-打开 [主场景](http://127.0.0.1:5173/)，等待资源加载，点击「进入」或按回车。想先看高潮，可以[从结印前开始](http://127.0.0.1:5173/?t=206.9)。本页的本机链接需先启动开发服务。
+打开 [主场景](http://127.0.0.1:5173/)，等待资源加载。点「进入剧情」或按回车，从殿前开始。点「直接观看正片」可从御毯起飞开始。想先看高潮，可以[从结印前开始](http://127.0.0.1:5173/?t=206.9)。本页的本机链接需先启动开发服务。
 
-> **青玉酒葫芦**　主场景默认使用 [v001 独立模型](assets/models/jade_flask.glb)。打开[举壶片段](http://127.0.0.1:5173/?t=12.8)或[回看初版](http://127.0.0.1:5173/?t=12.8&flask=original)，点击「进入」后按 `5` 看举壶和托壶，按 `1` 看酒线。
+### 互动序章
 
-> **声音与题字**　点击「进入」后可听到角色对白、正片配乐、冲天光波音效和片尾歌曲。试试[从 00:26 开始](http://127.0.0.1:5173/?t=26)，按 `B` 关闭配乐，单独听对白和环境声。片尾用七张 PNG 保留原笔迹，最后一幅沿笔画化为光点。仓库不含视频源文件。替换素材时请看[音轨时间表](assets/audio/README.md)和[片尾题字说明](assets/calligraphy/README.md)。
+用鼠标环顾，按 WASD 走动。冯公子走近后，按左键出掌，也可按住右键蓄力再松开。若离得太远，按 F 转向他，再往前走。至少命中一次，等两人说完，循指引走进金色云纹，按 E 御毯离开。按 Tab 看方位，按 `?` 看操作说明。
+
+起飞时正片从第 0 秒开始。正片中按 R 重新起飞，想再玩序章可在操作说明里点「重回序章」。带 `?t=` 的链接直接进入正片入口，跳过冯公子模型。
+
+> **青玉酒葫芦**　主场景默认使用 [v001 独立模型](assets/models/jade_flask.glb)。打开[举壶片段](http://127.0.0.1:5173/?t=12.8)或[回看初版](http://127.0.0.1:5173/?t=12.8&flask=original)，点击「进入正片」后按 `5` 看举壶和托壶，按 `1` 看酒线。
+
+> **声音与题字**　进入后可听到角色对白、正片配乐、冲天光波音效和片尾歌曲。试试[从 00:26 开始](http://127.0.0.1:5173/?t=26)，按 `B` 关闭配乐，单独听对白和环境声。片尾用七张 PNG 保留原笔迹，最后一幅沿笔画化为光点。仓库不含视频源文件。替换素材时请看[音轨时间表](assets/audio/README.md)和[片尾题字说明](assets/calligraphy/README.md)。
 
 ## 画面与时间点
 
-以下均为公开版的浏览器实景。时间链接会在点击「进入」后跳转，地址中的 `?t=` 接播放秒数。
+以下时间均为正片播放器的秒数。可从[起飞](http://127.0.0.1:5173/?t=4.6)对照[初版飞毯](http://127.0.0.1:5173/?t=4.6&carpet=original)，或从[青环扫过山脊](http://127.0.0.1:5173/?t=84.6)开始看[柱冠分叉](http://127.0.0.1:5173/?t=89.45)和[金盘上方的绿气](http://127.0.0.1:5173/?t=103.52)。
+
+| [00:14 · 青玉酒葫芦](http://127.0.0.1:5173/?t=13.9) | [01:25 · 青环与云海](http://127.0.0.1:5173/?t=84.6) |
+|:---:|:---:|
+| ![慕沛灵眼中的酒壶和酒线](docs/images/flask.jpg) | ![青环越过山脊](docs/images/ring.jpg) |
 
 | [00:35 · 回眸](http://127.0.0.1:5173/?t=35) | [02:03 · 登台](http://127.0.0.1:5173/?t=123.4) |
 |:---:|:---:|
@@ -53,6 +67,8 @@ npm run dev -- --port 5173 --strictPort
 
 ## 操作
 
+以下按键用于正片。
+
 |按键或操作|作用|
 |---|---|
 |`1` / `2` / `3` / `4` / `5`|慕沛灵、环绕、近景、远景、导演|
@@ -75,7 +91,7 @@ npm run dev -- --port 5173 --strictPort
 |想改什么|从哪里开始|
 |---|---|
 |脸型、手指、发束|[模型与 Blender 编辑指南](assets/README.md) · [法相材质](src/shaders/spirit.frag.glsl) · [手掌](src/characters/palm.js)|
-|飞毯、引酒、袖口|[飞毯](src/effects/carpet.js) · [酒液](src/effects/wine.js) · [手势](src/data/gestures.json) · [衣袖](src/characters/sleeves.js)|
+|飞毯、引酒、袖口|[飞毯](src/effects/carpet.js) · [酒液](src/effects/wine.js) · [慕沛灵动作](src/characters/mu-motion.js) · [模型与手部](src/characters/mu.js)|
 |千峰、观礼台、弟子位置|[山体](src/scene/terrain.js) · [观礼台](src/scene/court/) · [群像](src/characters/gathering.js)|
 |冲天光柱、灵潮、长啸收势|[光柱](src/effects/column.js) · [灵潮](src/effects/fusion.js) · [收势](src/characters/recovery.js)|
 |机位与节奏|[第一人称与环绕](src/camera/eyes.js) · [导演镜头](src/camera/director.js) · [剪辑表](src/data/timeline.json)|
@@ -88,24 +104,26 @@ npm run dev -- --port 5173 --strictPort
 安装依赖后，在项目根目录执行以下命令。
 
 ```sh
+npm test
 npm run check:assets
 npm run build
 npm run check:dist
 npm run preview -- --port 4173 --strictPort
 ```
 
-打开[本地预览](http://127.0.0.1:4173/)，试着从开场直接拖到 **03:30**。默认并行加载六个模型，等模型解码和场景预热完成才显示「进入」，跳转时无需补载。单独打开[法相调参页](http://127.0.0.1:4173/src/sandbox/faxiang.html)只加载法相。
+打开[本地预览](http://127.0.0.1:4173/)，试着从开场直接拖到 **03:30**。首页加载六个模型，时间链接加载五个。进入前完成解码和场景预热，跳转时无需补载。单独打开[法相调参页](http://127.0.0.1:4173/src/sandbox/faxiang.html)只加载法相。
 
-构建时 Vite 会把四条音轨和七张题字图的地址写入入口脚本。`npm run check:dist` 会核对入口引用，逐个比对文件内容。发布时请一并更新 `dist/` 中的页面、脚本和资源。
+构建包含四条正片音轨、三段序章音频、七张题字和五张飞毯贴图。`npm run check:dist` 会核对入口引用，逐个比对文件内容。发布时请一并更新 `dist/` 中的页面、脚本和资源。
 
-[构建工具](tools/pack-model.mjs) 会对模型做无损压缩。六个 GLB 合计从 **28.87 MiB 降至 16.27 MiB**，保留顶点精度、索引顺序、骨骼和纹理。其中酒葫芦从 2.00 MiB 压缩至 1.37 MiB。`npm run check:dist` 会解码构建产物，逐块对照原件，并核对两个页面的预加载清单。修改模型时请使用 [assets/models/](assets/models/) 里的原件。
+[构建工具](tools/pack-model.mjs) 对已经压缩的慕沛灵 v004 直接复用，对其余模型做无损压缩。六个 GLB 合计从 **127.61 MiB 降至 114.33 MiB**，保留顶点精度、索引顺序、骨骼和纹理。其中酒葫芦从 2.00 MiB 压缩至 1.37 MiB。`npm run check:dist` 会解码构建产物，逐块对照原件，并核对两个页面的预加载清单。修改模型时请使用 [assets/models/](assets/models/) 里的原件。
 
 ## 常见问题
 
 **加载失败**　通过 HTTP 打开，避免双击 HTML。进入前会预加载当前版本使用的模型。传输中断时，页面会对出错的模型自动重试，最多两次。
 
 - `MODEL_DOWNLOAD` 表示模型下载失败。可点「重新加载」，若仍失败，请在浏览器网络面板查看对应 GLB 的请求和状态码。
-- `MODEL_DATA` 表示模型数据无法解析。检查返回内容是否为完整的 GLB，开发时可执行 `npm run check:assets` 和 `npm run check:dist`。
+- `MODEL_DATA` 表示模型数据无法解析。检查返回内容是否为完整的 GLB，开发时可执行 `npm test
+npm run check:assets` 和 `npm run check:dist`。
 - `WEBGL2` 表示图形上下文创建失败。检查浏览器的图形加速设置，重启浏览器后再试。
 
 **帧率偏低**　先按 `Q` 降低画质。也可将 [config.json](src/data/config.json) 的 `quality` 改为 `1` 或 `0`，保留 `dynamicResolution: true`。

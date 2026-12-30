@@ -63,12 +63,32 @@ try {
   assert.equal(models.length,expected,'Expect one fetch per GLB before entry')
   assert.equal(new Set(models).size,expected,'Each requested model should be available')
   assert.equal(models.some(path=>/\/jade_flask(?:-[\w-]+)?\.glb$/.test(path)),!originalFlask,'Default jade flask')
+  assert.ok(!models.some(path=>path.includes('/feng_v005')),'No prologue model on time links')
   await page.click('#enter')
   await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>14.1)
   await page.keyboard.press('b')
   await page.waitForSelector('#music[aria-pressed="false"]')
   await page.keyboard.press('b')
   await page.waitForSelector('#music[aria-pressed="true"]')
+  for(const [key,id] of [['m','mute'],['t','cc']]){
+    const state=()=>page.$eval('#'+id,e=>e.getAttribute('aria-pressed'))
+    const original=await state()
+    for(const expected of [String(original!=='true'),original]){
+      await page.keyboard.press(key)
+      await page.waitForFunction((id,value)=>document.getElementById(id).getAttribute('aria-pressed')===value,{},id,expected)
+    }
+  }
+  const detail=()=>page.$eval('#quality',e=>e.dataset.detail)
+  const initial=await detail(),levels=new Set()
+  for(let i=0;i<3;i++){
+    const last=await detail()
+    await page.keyboard.press('q')
+    await page.waitForFunction(v=>document.querySelector('#quality').dataset.detail!==v,{},last)
+    levels.add(await detail())
+  }
+  assert.equal(levels.size,3)
+  assert.equal(await detail(),initial)
+  console.log('OK · mute, captions, three quality levels and restore')
   await page.keyboard.press('Space')
   await page.waitForSelector('#pause[title^="继续"]')
   // Exercise a real drag from the opening to 03:30, then seek both ways.
@@ -104,6 +124,9 @@ try {
   assert.deepEqual(errors,[])
   console.log('OK · material lab, no remote assets or page errors')
 } finally {
+  const child=browser?.process()
   await browser?.close()
+  child?.stdout?.destroy()
+  child?.stderr?.destroy()
   await rm(profile,{recursive:true,force:true,maxRetries:3})
 }

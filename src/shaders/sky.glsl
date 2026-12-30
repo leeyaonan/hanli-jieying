@@ -1,4 +1,5 @@
 uniform vec2 uVault;
+uniform float uCrownShade;
 uniform float uSkyReach,uUmbra,uJourney,uClock, uWeather, uDay, uAirSun, uAirRifts, uPointGlow, uAirRays, uGold, uRift, uVis, uFxTime;
 uniform vec3 uAirShadow, uAirFire, uAirHaze, uSunVec;
 varying vec3 vRay;
@@ -132,6 +133,17 @@ void main() {
     sky*=1.-shadow*midnight*(.854-.761*relief);
     sky=mix(sky,sky*vec3(.387,.65,.716)+.014*uAirHaze,shadow*opening*.681*smoothstep(.386,.656,mist));
   }
+  // A bank of dense vapour behind the rising branches filters the
+  // warm slit. Intersect a world-space canopy, keeping gaps in the cloud.
+  if(uCrownShade>0.){
+    vec3 delta=vec3(.0,1143.,.0)-cameraPosition;
+    float along=max(.0,dot(ray,delta));
+    vec3 radial=delta-ray*along;
+    float overlap=exp(-.00000159*dot(radial,radial))*smoothstep(47.,697.,along);
+    float ragged=.68+.31*smoothstep(.183,.684,tear+.39*brume-.17*low);
+    float bankShade=overlap*ragged*uCrownShade;
+    sky*=mix(vec3(1.),vec3(.011,.024,.061),bankShade);
+  }
   // Where the shaft pierces the cloud base, light the same moving
   // wisps seen from every viewpoint. No camera-facing halo at the tip.
   float contact=uSkyReach+1.46*uVault.y;
@@ -142,7 +154,7 @@ void main() {
     vec2 hit=(cameraPosition.xz+range*ray.xz)*.0018;
     float d2=dot(hit,hit);
     if(range>0. && d2<10.){
-      float lit=smoothstep(.082,.72,contact)*contact;
+      float lit=smoothstep(.082,.72,contact)*contact*(1.-.49*uCrownShade);
       float vapor=.25+.75*smoothstep(.17,.68,tear+.39*upper);
       float wake=f2(hit*vec2(3.17,4.56)+time*.16+low*1.14);
       float mist=exp(-d2*(1.43+1.05*wake))*vapor;

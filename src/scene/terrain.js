@@ -1,5 +1,6 @@
 import * as T from 'three'
 import noise from '../shaders/noise.glsl?raw'
+import front from '../shaders/valleyFront.glsl?raw'
 import plume from '../shaders/plume.glsl?raw'
 import {pavilions,waterfalls} from './pavilion.js'
 import { forest } from './pines.js'
@@ -18,7 +19,7 @@ export function granite(s) {
     shader.vertexShader='varying vec3 vCliff;varying float vSun;\n'+shader.vertexShader
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vCliff=position; vSun=smoothstep(-.1,.82,normal.y);`)
-    shader.fragmentShader=stoneShade+plume+noise+'\n'+shader.fragmentShader
+    shader.fragmentShader=stoneShade+front+plume+noise+'\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 rock=vCliff*vec3(.034,.014,.034);
         float boulder=f3(rock);
@@ -123,11 +124,39 @@ export function granite(s) {
         if(uValleyFire.y+uValleyFire.z>.001){
           vec3 fromAxis=vec3(-vCliff.x,665.-vCliff.y,-vCliff.z);
           float axial=length(fromAxis.xz);
-          float incidence=max(.0,dot(normal,mat3(viewMatrix)*normalize(fromAxis)));
+          float slopeToLight=dot(normal,mat3(viewMatrix)*normalize(fromAxis));
+          float incidence=max(.0,slopeToLight);
           float wave=uValleyFire.y*exp(-.0036*abs(axial-uValleyFire.x));
           float glow=uValleyFire.z*exp(-axial*.00136);
           float ledges=(.117+incidence*.843)*(.233+grout*1.02)*(.536*moss+.211+flake*.863);
-          outgoingLight+=ledges*(glow*.361+wave*.284)*mix(vec3(.043,1.,.547),uFlashColor,.483);
+          outgoingLight+=ledges*(glow*.361+wave*.192)*mix(vec3(.043,1.,.547),uFlashColor,.483);
+          // The lip catches wet facets and the upper edges of ledges.
+          // Keep the same seams as the underlying rock even in the glare.
+          vec2 reflection=frontReflections(vCliff,true);
+          if(reflection.x+reflection.y>0.){
+            float shoulder=smoothstep(.0,.54,incidence)*(.35+.65*vSun);
+            float facing=1.-abs(dot(normal,normalize(vViewPosition)));
+            float contour=smoothstep(-.36,.11,slopeToLight)*facing*facing*(.46+.54*vSun);
+            float grain=(.136+.864*grout)*(.16+.87*flake+.51*notch);
+            float glint=smoothstep(.26,.84,.58*flake+.42*notch)*grout;
+            vec3 tint=mix(vec3(.041,.79,1.03),vec3(.213,1.16,.371),moss);
+            vec3 catchLight=tint*grain*(.013+1.87*incidence*incidence+.46*shoulder+1.17*contour);
+            catchLight+=vec3(.54,.94,.72)*glint*(shoulder*(.29+.76*facing*facing)+.47*contour);
+            // A small amount of diffuse light scatters from the cloud
+            // at the foot of a crag, lower and greener than the wet glint.
+            float altitude=vCliff.y-uValleyFront.w;
+            float flecks=73.*(flake-.5)+29.*(notch-.5)+109.*(boulder-.5);
+            float skirt=1.-smoothstep(13.,181.,abs(altitude+flecks-29.));
+            float scatter=(.021+.213*skirt*(.38+.62*grain));
+            scatter*=.22+.78*smoothstep(-.63,.12,slopeToLight);
+            catchLight+=vec3(.044,.95,.37)*scatter*(.13+.57*grout+.28*notch)*(.52+.48*facing);
+            outgoingLight+=reflection.x*catchLight;
+            // Only the exposed, inward-facing ledges catch the softer
+            // return. Tint their own rock and moss without filling cracks.
+            float rise=.16+.84*smoothstep(8.,153.,altitude+.34*flecks);
+            float spread=smoothstep(-.20,.44,slopeToLight)*(.61+.39*notch);
+            outgoingLight+=reflection.y*rise*spread*catchLight*vec3(.18,.34,.14);
+          }
         }
         #include <opaque_fragment>`)
   }

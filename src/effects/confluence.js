@@ -162,7 +162,7 @@ export function makeConfluence({scene,s},broad){
   const whorl=sheet(scene,'深涡',u,bowl,vacuum,157,71,34)
   const spiralBands=broad.ribbons('螺旋的白绿光带',u,spiral,threads,147,181,4082,36,(_,b,i)=>b.getX(i)>=.39)
   const dust=flecks(scene,'铜砂与青屑',u,spiral,threads,58351,37,{DUST:1})
-  const glowAt=poolOfLight(scene,'灵气交汇',32)
+  const glowAt=poolOfLight(scene,'灵气交汇',32,s.uAscentPhase)
   const origin=V()
   return ({energy:e})=>{
     set(e)

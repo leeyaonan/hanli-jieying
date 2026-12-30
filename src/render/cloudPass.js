@@ -3,6 +3,7 @@ import {broadLight} from './ribbonPass.js'
 import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import {U} from '../scene/math.js'
 import {weatherField} from '../scene/air/weatherField.js'
+import front from '../shaders/valleyFront.glsl?raw'
 import integrate from '../shaders/billows.glsl?raw'
 import noise from '../shaders/noise.glsl?raw'
 import loft from '../shaders/loft.glsl?raw'
@@ -28,7 +29,7 @@ class CloudPass extends Pass {
     const quad=fragmentShader=>new FullScreenQuad(new T.ShaderMaterial({
       vertexShader:screen,fragmentShader,uniforms:this.u,depthTest:false,depthWrite:false,
     }))
-    this.march=quad(integrate)
+    this.march=quad(front+integrate)
     this.radiance=quad(noise+'\n'+release)
     this.combine=quad(noise+'\n'+loft+'\n'+composite)
     // Leave the real solid surface depth for the light crossing the mist.

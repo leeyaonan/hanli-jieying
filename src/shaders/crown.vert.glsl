@@ -1,3 +1,7 @@
+#if STYLE == 0 && !defined(MOTES)
+uniform float uDiskCrown,uOrbitHeight;
+#endif
+uniform float uAscentPhase,uShaftGain,uBranchMix;
 uniform float uSkyReach,uSkySpan,uBraid,uCrown,uGoldShaft,uSpire,uClock,uAscending,uKnot,uOutwash,uBlossom;
 varying vec3 vHue;
 varying float vFire;
@@ -131,8 +135,13 @@ void main(){
     vec4 eye=viewMatrix*vec4(q,1.);
     gl_Position=projectionMatrix*eye;
     float g=fract(v*281.);
-    gl_PointSize=clamp(uCss.y*projectionMatrix[1][1]*(.483+g*g*2.43)/max(.39,-eye.z),1.,5.);
+    float diameter=uCss.y*projectionMatrix[1][1]*(.483+g*g*2.43)/max(.39,-eye.z);
+    gl_PointSize=clamp(diameter,1.,5.);
     float light=(.064+.39*g*g)*smoothstep(71.,441.,-eye.z);
+    // A clamped point still covers a whole pixel on the smallest buffers.
+    // Fade only the undersized grains, keeping nearby sparks at full power.
+    float subpixel=1.-smoothstep(.39,1.,diameter);
+    light*=1.-.654*subpixel*uAscentPhase*(1.-smoothstep(355.,718.,uCss.y));
   #else
     float t=position.x;
     vec4 r=aRand,b=aVary;
@@ -196,6 +205,28 @@ void main(){
     float sprig=.37+.63*smoothstep(.13,.67,hash(floor(31.*r.x)*5.32));
     light*=mix(1.,sprig*(.283+.813*smoothstep(.12,.61,shadow+.25*b.x)),uBlossom);
     vHue=mix(vHue,vHue*vec3(.851,1.3,.873),uBlossom);
+  #endif
+  #if STYLE == 1 || STYLE == 3
+    float cool=uAscentPhase*uShaftGain;
+    float high=smoothstep(772.,1720.,q.y)*uCrown;
+    light*=1.-cool*(.205+.659*high);
+    vHue*=mix(vec3(1.),vec3(.741,.961,1.29),cool);
+  #endif
+  #if STYLE == 0 && !defined(MOTES)
+    // Clip dormant strips after projection so that active strip positions
+    // keep the same evaluation path once the original crown returns.
+    float offset=.52*aVary.y;
+    float legacy=smoothstep(offset,offset+.48,1.-uBranchMix);
+    gl_Position.z=mix(gl_Position.z,abs(gl_Position.w)+1.,step(legacy,0.));
+    light*=legacy;
+    // Preserve the blue-green background in a close pass over the
+    // disk, but keep this underlayer faint beneath the larger forks.
+    if(uDiskCrown>0.){
+      float near=smoothstep(1.24,2.05,1000.*projectionMatrix[1][1]/max(1.,length(cameraPosition-q)));
+      float high=smoothstep(-142.,184.,q.y-uOrbitHeight);
+      float echo=mix(.144,.825,near)*(.25+.75*high)*(.52+.48*wide);
+      light*=mix(1.,echo,uDiskCrown);
+    }
   #endif
   vFire=light*energy*edge;
 }

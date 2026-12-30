@@ -29,7 +29,14 @@ export async function createMu({s,scene}){
   })
   // The camera can move through the face when the user switches views.
   // Keep the original hands and sleeves on this same skeleton in every shot.
-  const fabric={update(inside){for(const mesh of excluded)mesh.visible=!inside}}
+  // Hiding the head mesh entirely would also cut its shadow off the rug.
+  // Silence only its colour/depth pass. Keep the standard shadow material
+  // and never edit the shared geometry, or a material used by the sleeves.
+  const mask=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthFunc:T.NeverDepth})
+  const originals=excluded.map(mesh=>mesh.material)
+  const fabric={update(inside){
+    for(let i=0;i<excluded.length;i++)excluded[i].material=inside?mask:originals[i]
+  }}
   const right={wrist:body.Hand_R,joints:{Index3:body.Index3_R,Middle3:body.Middle3_R}}
   const left={wrist:body.Hand_L}
   const vessel=flask(body.Grip_R,s,contact,prop)
@@ -39,10 +46,10 @@ export async function createMu({s,scene}){
   const pose=muMotion(root,animations,body,meshes)
   // Bake each detached bead's launch point once in the rider's frame.
   // Its trajectory must survive direct seeks into the end of the pour.
-  const drops=edit.arms.lastDrops.map(([, , ,duration],i)=>{
+  const drops=edit.arms.lastDrops.map((row,i)=>{
     pose({t:edit.arms.wine[3]+.006+i*.048})
     body.Grip_R.updateWorldMatrix(true,false)
-    return {start:V(0,.0938,0).applyMatrix4(body.Grip_R.matrixWorld),duration}
+    return {start:V(0,.0938,0).applyMatrix4(body.Grip_R.matrixWorld),duration:row[3]}
   })
   const wine=pourWine(scene,s,hero,vessel.group,body.Head,body.Lip,drops)
   const plant=footPlant(hero,meshes)

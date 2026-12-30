@@ -57,25 +57,44 @@ await check(async({page,shot})=>{
   await press('KeyE')
   await wait(200)
   assert.equal(await visible('#plaza'),true)
-  // W on entry passes just to the side of the seal. Walk back across
-  // the rim and interact without stopping, centring or facing the seal.
+  // Inspect all four cues in the frame that crosses the seal. Separate
+  // protocol round trips can move the avatar past the opposite edge.
   await page.keyboard.down('KeyS')
-  await page.waitForSelector('.p-guide.near',{timeout:6000})
-  assert.ok(await visible('.p-exit'))
-  assert.ok(!await visible('.p-route'))
-  assert.equal(await page.$eval('.p-notice',el=>getComputedStyle(el).opacity),'0')
-  assert.equal(await page.$eval('.p-guide small',el=>el.innerText),'已到达')
+  const arrival=await page.waitForFunction(()=>{
+    const guide=document.querySelector('.p-guide.near')
+    if(!guide)return false
+    return {
+      exit:!!document.querySelector('.p-exit').getClientRects().length,
+      route:!!document.querySelector('.p-route').getClientRects().length,
+      opacity:getComputedStyle(document.querySelector('.p-notice')).opacity,
+      caption:guide.querySelector('small').innerText,
+    }
+  },{timeout:6000})
+  await page.keyboard.up('KeyS')
+  assert.deepEqual(await arrival.jsonValue(),{exit:true,route:false,opacity:'0',caption:'已到达'})
   await shot('departure')
   await press('KeyE')
-  await page.keyboard.up('KeyS')
   await page.waitForSelector('#hud',{visible:true,timeout:6000})
   await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>1.96)
   await press('Digit2')
   await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>4.62)
   await shot('flight')
   assert.equal(await visible('#plaza'),false)
+  // The encounter must stay closed after a seek back through the departure.
+  await press('Space')
+  await page.waitForSelector('#pause[title^="继续"]')
+  for(const t of [123.4,1.25,9,1.25]){
+    await page.$eval('#seek',(el,t)=>{el.value=t;el.dispatchEvent(new Event('input'))},t)
+    await page.waitForFunction(s=>document.querySelector('.elapsed').textContent===s,{},new Date(t*1000).toISOString().slice(14,19))
+    assert.equal(await visible('#plaza'),false)
+  }
+  await shot('rewind')
+  await press('KeyR')
+  await page.waitForFunction(()=>{const t=document.querySelector('#seek').valueAsNumber;return t>.2&&t<1})
+  assert.equal(await visible('#plaza'),false)
+  assert.equal(await visible('#hud'),true)
   const glbs=await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.glb')).map(r=>r.name))
   assert.equal(new Set(glbs).size,6)
   assert.equal(glbs.length,6)
-  console.log('OK · packaged entry, six GLB requests, actions, exit, flight')
+  console.log('OK · packaged entry, six GLB requests, actions, exit, flight, rewind, restart')
 },{url:'http://127.0.0.1:4173/',width:1440,height:810})

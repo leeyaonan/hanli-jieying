@@ -44,10 +44,19 @@ export function muMotion(root,animations,body,meshes){
     const walk=clamp(foot,0,1)
     const shielding=pulse(138.2,139.06,149.01,149.95,t)
     const startled=pulse(168,168.92,174.6,175.4,t)
+    // At the terrace lip the second recoil catches her upright. Use
+    // frames 24–42 of Shock to open the arms, skipping the aerial dive.
+    const balance=.85*pulse(171.97,173.11,173.58,174.86,t)
     const still=weight*(1-walk)
-    layer('Breath',loop(flow,6.4),still*(1-shielding-startled))
+    const gust=curve(posture.gust,t)*pulse(149.9,153,242,246,t)
+    const breeze=loop(flow-149.9,8.4)
+    const crosswind=still*(1-shielding-startled)*gust*pulse(0,.8,7.6,8.4,breeze)
+
+    layer('Breath',loop(flow,6.4),still*(1-shielding-startled)-crosswind)
+    layer('Wind',breeze,crosswind)
     layer('Shade',curve(shade,t),still*shielding)
-    layer('Expression',t-168,still*startled)
+    layer('Expression',t-168,still*startled*(1-balance))
+    layer('Shock',.96+.72*smooth(171.97,174.86,t),still*startled*balance)
     // p.stride advances by pi for each .697 m travelled, including
     // collision-limited steps and the recoil from the wave.
     const step=stride/pi
@@ -58,7 +67,7 @@ export function muMotion(root,animations,body,meshes){
     const shortPhase=loop(step,1)*clips.Recede.duration
     layer(walkLeft>0?'SideL':'SideR',shortPhase,moving*side)
     layer('Recede',shortPhase,moving*retreat)
-    return weight*(1-shielding*(1-walk))
+    return weight-still*(shielding+startled*balance)
   }
   function sequence(p){
     const {t,flow=t}=p

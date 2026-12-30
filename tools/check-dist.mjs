@@ -37,7 +37,7 @@ function content({doc,bin}, i) {
   assert.equal(view.buffer,1)
   assert((view.byteOffset ?? 0) + view.byteLength <= doc.buffers[1].byteLength)
   assert.equal(ext.count * ext.byteStride,view.byteLength)
-  const bytes = new Uint8Array(view.byteLength)
+  const bytes = Buffer.alloc(view.byteLength)
   MeshoptDecoder.decodeGltfBuffer(bytes,ext.count,ext.byteStride,slice(bin,ext),ext.mode,ext.filter)
   return bytes
 }

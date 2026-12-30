@@ -2,7 +2,7 @@ import * as T from 'three'
 import {actor} from './asset.js'
 import {HALL} from '../scene/shared.js'
 import {PLAZA} from '../scene/air/ranges.js'
-import {V,rng,lerp,smooth,pulse,rad,clamp} from '../scene/math.js'
+import {V,rng,smooth} from '../scene/math.js'
 import {contacts} from './contacts.js'
 import {edit} from '../timeline/score.js'
 import {curve} from '../timeline/curves.js'
@@ -24,93 +24,47 @@ const departure=[
   [-10.2,-21.17,'W'],[-8.53,-19.78,'B'],[-1.15,-21.18,'B'],[.127,-21.5,'B'],[4.91,-23.61,'B'],
 ]
 const before=`
-varying vec4 vRegion,vDyestuff,vChoice;
-varying vec3 vBrocade;
+varying vec3 vCloak,vBrocade;
+varying float vWoman;
 uniform float uWeather,uPointGlow,uGold,uClock;
 uniform vec3 uFlashColor;
-float threadLine(float x,float thickness){
-  float grad=clamp(fwidth(x),.006,.52);
-  float hit=abs(fract(x+.5)-.5);
-  return (1.-smoothstep(max(.0,thickness-.5*grad),thickness+.5*grad,hit))*
-      (1.-smoothstep(.24,.51,grad));
-}
 `
-function outfit(mat,s){
+function outfit(mat,s,fit){
   const m=mat.clone()
   m.roughness=.88
   m.metalness=.022
-  m.normalScale?.set(.67,.67)
+  m.normalScale?.set(.48,.48)
   const z=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
   for(const out of [m,z]){
     out.onBeforeCompile=sh=>{
       Object.assign(sh.uniforms,s)
+      sh.uniforms.uFit={value:new T.Vector2(...fit)}
       sh.vertexShader=movement+'\n'+sh.vertexShader.replace('#include <begin_vertex>',out===m?
         'vec3 transformed=castPosition;':'vec3 transformed,castNormal;animateCast(transformed,castNormal);')
       if(out===z)return
       sh.vertexShader=sh.vertexShader.replace('#include <beginnormal_vertex>',`
         #include <beginnormal_vertex>
         vec3 castPosition;animateCast(castPosition,objectNormal);`)
+      // The original brocade and dye are already part of the six designs.
+      // Solid coloured trim has vertex colour, but no UV on the source.
       sh.fragmentShader=before+sh.fragmentShader
+        .replace('#include <map_fragment>',`
+          #include <map_fragment>
+          diffuseColor.rgb=mix(diffuse,diffuseColor.rgb,vCloak.x);`)
         .replace('#include <color_fragment>',`#include <color_fragment>
-          vec3 cloth=diffuseColor.rgb;
-          float paper=dot(cloth,vec3(.299,.587,.114));
-          float flesh=vRegion.x;
-          float ink=smoothstep(.014,.104,paper);
-          vec3 dye=cloth*vDyestuff.rgb;
-          float sash=clamp(vRegion.y*2.,0.,1.);
-          float silk=smoothstep(.46,.57,vBrocade.y);
-          float vio=step(1.23,vDyestuff.a);
-          float woman=vRegion.w;
-          vec3 bluish=mix(vec3(.749,.981,1.116),vec3(.593,.664,.888),vRegion.w);
-          vec3 trim=mix(bluish,vec3(1.02,.92,1.04),vio);
-          trim=mix(trim,vec3(.592,.129,.078),vio*(1.-smoothstep(.033,.089,abs(vBrocade.y-.981))));
-          vec3 c=mix(dye,cloth*trim,sash*(.38+.44*ink)*silk);
-          float h=vBrocade.y,w=abs(vBrocade.x);
-          float dyeMask=smoothstep(.024,.154,paper);
-          float yoke=smoothstep(.98,1.127,h)*(1.-smoothstep(1.378,1.442,h));
-          float neck=smoothstep(.047,.116,vBrocade.z)*(1.-smoothstep(.053,.12,w));
-          float top=smoothstep(.067,.202,w)*yoke;
-          float pale=smoothstep(.173,.368,paper);
-          vec3 cream=cloth*vec3(1.12,1.038,.917);
-          c=mix(c,cream,pale*(1.-woman)*(.87+.13*neck));
-          c=mix(c,cream,neck*woman*yoke*step(cloth.b,cloth.r));
-          float belt=1.-smoothstep(.049,.065,abs(h-1.013));
-          belt*=1.-smoothstep(.157,.212,w);
-          c=mix(c,cloth*vec3(.783,.039,.024),belt*vio);
-          float blue=step(2.4,vDyestuff.a);
-          float knot=(1.-smoothstep(.051,.066,abs(h-1.031)))*(1.-smoothstep(.143,.19,w));
-          c=mix(c,vec3(.159,.021,.013)*(.523+2.35*paper)*(1.+.087*sin(h*214.+5.*w)),blue*knot);
-          // S090: cream collars, light thread on indigo, and the
-          // parallel gold borders and lattice on the purple sleeves.
-          float line=8.6*(h-.193*w)+.447*sin(w*32.+h*17.9)+.359*sin(35.*h);
-          float curl=threadLine(line+.151*sin(line*3.1+w*19.),.024);
-          float trimAt=w-.149*(h-1.034);
-          float strip=1.-smoothstep(.009,.022,abs(trimAt-.079));
-          float piping=threadLine(trimAt*113.,.163)*strip*smoothstep(.062,.117,vBrocade.z);
-          float diamond=threadLine(13.8*(h+w+vBrocade.z*.847),.022)+threadLine(13.8*(h-w-vBrocade.z*.847),.022);
-          diamond*=smoothstep(.163,.207,w)*(1.-smoothstep(1.188,1.264,h));
-          float jewel=mix(.452*curl,1.12*piping+.79*diamond,vio);
-          float edge=smoothstep(.78,1.07,h)*(1.-smoothstep(1.374,1.45,h));
-          float zone=max(edge, .671*(1.-smoothstep(.842,1.02,h)));
-          zone*=smoothstep(.087,.159,h)*(1.-woman)*(1.-pale)*(1.-belt);
-          zone*=1.-vio*(1.-smoothstep(.932,1.06,h));
-          vec3 woven=mix(vec3(.241,.252,.171),vec3(.467,.261,.085),vio);
-          c+=zone*max(jewel,.0)*woven*(.62+.38*dyeMask);
-          vec3 ribbon=mix(vec3(.733,.847,.917),vec3(.433,.707,.596),smoothstep(.364,.868,vDyestuff.a));
-          float jacket=max(top,smoothstep(.169,.225,w)*smoothstep(.811,1.02,h));
-          c=mix(c,c*ribbon,jacket*woman*.762);
-          float spotted=.598+.4*vChoice.z;
-          vec3 tan=mix(vec3(.796,.649,.592),vec3(1.197,.991,.857),spotted);
-          float collar=step(cloth.b+.014,cloth.r)*smoothstep(1.144,1.317,h)*(1.-smoothstep(.096,.133,w));
-          c=mix(c,cloth*tan,max(collar,flesh));
-          c=mix(c,vec3(.014,.011,.012)*(.634+vDyestuff.r*.524),step(.04,vRegion.z));
-          c*=mix(vec3(.94,.96,1.),vec3(.726,.89,1.),uWeather);
-          c*=.68+.32*smoothstep(.009,.43,vBrocade.y);
+          float h=vBrocade.y,woman=vWoman;
+          vec3 c=diffuseColor.rgb;
+          float ink=smoothstep(.014,.104,dot(c,vec3(.299,.587,.114)));
+          float flesh=smoothstep(1.355,1.49,h);
+          c*=mix(vec3(.97,.98,1.),vec3(.77,.9,1.),uWeather);
+          c*=.72+.28*smoothstep(.009,.43,h);
           diffuseColor.rgb=c;`)
         .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-          roughnessFactor=clamp(roughnessFactor+.093+flesh*.031,.387,.97);`)
+          roughnessFactor=mix(.71,clamp(roughnessFactor+.093+flesh*.031,.387,.97),vCloak.x);`)
         .replace('#include <normal_fragment_maps>',`
+          vec3 scanNormal=normal;
           #include <normal_fragment_maps>
+          if(vCloak.x<.5)normal=scanNormal;
           // Use the turning surface of the hem. The scan's rest normals
           // alone no longer follow the cloth when knees bend or step.
           vec3 deformed=cross(dFdx(vViewPosition),dFdy(vViewPosition));
@@ -124,7 +78,6 @@ function outfit(mat,s){
           rim*=.34+.66*smoothstep(.66,1.164,h);
           float d=length(vViewPosition);
           vec3 shine=mix(vec3(.127,.169,.193),uFlashColor*.413,uPointGlow);
-          outgoingLight+=step(2.4,vDyestuff.a)*c*vec3(.257,.309,.429);
           outgoingLight+=rim*shine*(.117+.29*ink);
           outgoingLight+=c*(.271*uPointGlow+.123*uWeather);
           float gust=smoothstep(138.89,139.7,uClock)*(1.-smoothstep(148.5,152.,uClock));
@@ -154,16 +107,87 @@ function outfit(mat,s){
   }
   return {m,z}
 }
+// Keep the original identities, seat order and random stream. Reactions and
+// camera offsets refer to these slots, including the two women in S090.
+function costume(role,i,start,uid){
+  if(role==='W'){
+    if(!start&&uid===62)return 'W07'
+    if(!start&&uid===63)return 'W01'
+    return i%2===1?'W07':'W01'
+  }
+  if(role==='P')return 'M04'
+  if(role==='K')return 'M02'
+  return ['M01','M02','M03'][i%3]
+}
+
+function batchFor(stage,group,origin,base,members,sources,near){
+  // Share immutable vertex data between the departure and terrace.
+  const g=new T.BufferGeometry()
+  for(const [name,a] of Object.entries(base.geometry.attributes))g.setAttribute(name,a)
+  g.setIndex(base.geometry.index)
+  const {m,z}=outfit(base.material,stage.s,base.userData.fit)
+  const count=members.length
+  const packed=Object.entries(sources).map(([name,a])=>{
+    const attr=new T.InstancedBufferAttribute(new Float32Array(count*4),4)
+    attr.setUsage(T.DynamicDrawUsage)
+    g.setAttribute(name,attr)
+    return {attr,source:a}
+  })
+  const batch=new T.InstancedMesh(g,m,count)
+  batch.name=base.name
+  batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  batch.receiveShadow=batch.castShadow=true
+  batch.customDepthMaterial=z
+  batch.frustumCulled=false
+  group.add(batch)
+
+  // Only draw this tier's assigned people. Visible rows go first so that
+  // colour and shadow passes can share a single upload.
+  const reach=new T.Sphere(origin.clone(),0)
+  let lit=0,casters=0
+  batch.onBeforeShadow=()=>{
+    batch.count=stage.sky.sun.shadow.getFrustum().intersectsSphere(reach)?casters:0
+  }
+  batch.onAfterShadow=()=>{batch.count=lit}
+  function upload(){
+    lit=casters=0
+    reach.radius=0
+    let closest=Infinity
+    for(const o of members){
+      if(o.near!==near)continue
+      o.batch=batch
+      if(o.inSight){
+        lit++
+        closest=Math.min(closest,o.range)
+      }
+      casters++
+    }
+    batch.visible=casters>0
+    batch.count=lit
+    batch.userData.nearest=closest
+    if(!casters)return
+    let front=0,back=casters
+    for(const o of members){
+      if(o.near!==near)continue
+      reach.radius=Math.max(reach.radius,origin.distanceTo(o.position)+2.25)
+      const slot=o.inSight?front++:--back
+      for(const {attr,source} of packed)attr.copyAt(slot,source,o.i)
+      batch.setMatrixAt(slot,o.matrix)
+    }
+    batch.instanceMatrix.needsUpdate=true
+    for(const {attr} of packed)attr.needsUpdate=true
+  }
+  return {batch,upload}
+}
+
 export async function gathering(stage,sites,interactive=false){
   const {s,scene,camera}=stage
-  const [men,women]=await Promise.all([actor('crowd_m'),actor('crowd_w')])
+  const models=await Promise.all([actor('crowd_m'),actor('crowd_w')])
   const r=rng(630274),disciplines=[],plaza=[]
   const instance=new T.Object3D()
   const byPlace=[]
   const test=new T.Sphere(undefined,1.57)
   for(const start of [false,true]) {
-    // Preserve the departure cast exactly, including the seeded variations.
-    // Only K is replaced by the independently rigged actor in the prologue.
     const list=start?departure:attendance.people
     const origin=start?PLAZA:HALL
     const group=new T.Group()
@@ -174,82 +198,36 @@ export async function gathering(stage,sites,interactive=false){
     const batches=[]
     const people=start?plaza:disciplines
     for(const sex of [0,1]){
-      const base=(sex?women:men).meshes[0]
-      const g=base.geometry.clone(),{m,z}=outfit(base.material,s)
       const rows=list.filter(a=>Number(a[2]==='W')===sex)
-      const count=rows.length
-      const add=(name,dynamic=true)=>{
-        const attr=new T.InstancedBufferAttribute(new Float32Array(count*4),4)
-        if(dynamic)attr.setUsage(T.DynamicDrawUsage)
-        g.setAttribute(name,attr)
-        return attr
-      }
-      const pose=add('iSpine'),arms=add('iArms'),knees=add('iKnees')
-      const style=add('iChoice',false),dye=add('iFibre',false)
-      const batch=new T.InstancedMesh(g,m,count)
-      batch.name=sex?'白衣女弟子':'青衫与紫袍弟子'
-      batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
-      batch.receiveShadow=batch.castShadow=true
-      batch.customDepthMaterial=z
-      batch.frustumCulled=false
-      group.add(batch)
-      const sources=[pose,arms,knees,style,dye]
-      // The CPU keeps each actor's permanent row. Pack visible actors at the
-      // front of the five GPU attributes and matrices in the same order.
-      const packed=sources.map(attr=>attr.clone().setUsage(T.DynamicDrawUsage))
-      for(const [j,name] of ['iSpine','iArms','iKnees','iChoice','iFibre'].entries())
-        g.setAttribute(name,packed[j])
-      const members=[]
-      let lit=0
-      // At some points along the flight both the distant terrace and
-      // the traveller are visible, but only the traveller is inside the
-      // sun's small orthographic shadow volume. Keep off-camera casters
-      // wherever the volume can still reach them.
-      const reach=new T.Sphere(origin.clone(),0)
-      batch.onBeforeShadow=()=>{
-        batch.count=stage.sky.sun.shadow.getFrustum().intersectsSphere(reach)?members.length:0
-      }
-      batch.onAfterShadow=()=>{batch.count=lit}
-      const upload=frustum=>{
-        let front=0,back=members.length,nearest=Infinity
-        reach.radius=0
-        for(const person of members){
-          test.center.copy(person.position)
-          test.center.y+=.976
-          reach.radius=Math.max(reach.radius,test.center.distanceTo(origin)+test.radius)
-          const inSight=frustum.intersectsSphere(test)
-          const slot=inSight?front++:--back
-          if(inSight)nearest=Math.min(nearest,camera.position.distanceTo(test.center)-test.radius)
-          for(let j=0;j<packed.length;j++)packed[j].copyAt(slot,sources[j],person.i)
-          batch.setMatrixAt(slot,person.matrix)
-        }
-        batch.userData.nearest=nearest
-        lit=batch.count=front
-        batch.instanceMatrix.needsUpdate=true
-        for(const attr of packed)attr.needsUpdate=true
-      }
-      batches.push({batch,pose,arms,knees,upload})
+      const attr=()=>new T.BufferAttribute(new Float32Array(rows.length*4),4)
+      const pose=attr(),arms=attr(),knees=attr(),style=attr()
+      const sources={iSpine:pose,iArms:arms,iKnees:knees,iChoice:style}
+      const variants=new Map()
       rows.forEach(([x,z,role],i)=>{
-        const kind=r(),length=r(),a=r(),b=r(),c=r(),q=r()
+        const kind=r()
+        r() // former hair length
+        const a=r(),b=r(),c=r(),q=r()
         const uid=people.length
         const height=(!start&&uid===62)?.982:(!start&&uid===63)?.998:.954+.095*b
         const waist=(.875+r()*.189)*(.97+.066*b)
-        const t=.3+.7*r(),sat=.81+r()*.373
-        if(role==='W'){
-          const green=start?a:uid===62?.983:uid===63?.079:a
-          const value=.741+.319*t
-          dye.setXYZW(i,value*(1.104-.396*green),value*(1.016+.142*green),value*(.911+.131*q),.068+green)
-        }
-        else if(role==='K')dye.setXYZW(i,.552,.813,1.273,2.71)
-        else if(role==='P')dye.setXYZW(i,1.117+.32*t,.862+.031*sat,1.291+.091*t,1.54)
-        else dye.setXYZW(i,.49+.49*t,.507+.522*sat,.654+.742*t,q)
-        style.setXYZW(i,q,sex,kind,sex?length*.183:length>.439?.23*r():.484+r()*.163)
+        // Preserve random samples formerly used for dye.
+        r();r()
+        if(!sex)r()
         if(start&&interactive&&role==='K')return
+        const variant=costume(role,i,start,uid)
+        style.setXYZW(i,q,sex,kind,role==='K'?1:0)
         const yaw=role==='K'?1.312:start?Math.atan2(29-x,-4.1-z)+(q-.5)*.64:Math.PI+Math.atan2(x,25.-z*.2)*.58+(q-.5)*.448
-        people.push({x,z,role,sex,kind,height,waist,yaw,a,b,c,q,i,pose,arms,knees,batch,uid:people.length,matrix:new T.Matrix4(),
-          position:origin.clone().add(V(x,0,z)),radius:sex?.253:.282})
-        members.push(people.at(-1))
+        const person={x,z,role,variant,sex,kind,height,waist,yaw,a,b,c,q,i,pose,arms,knees,uid,matrix:new T.Matrix4(),
+          position:origin.clone().add(V(x,0,z)),radius:sex?.253:.282}
+        people.push(person)
+        if(!variants.has(variant))variants.set(variant,[])
+        variants.get(variant).push(person)
       })
+      for(const [variant,members] of variants)for(const level of ['near','far']){
+        const base=models[sex].meshes.find(m=>m.userData.variant===variant&&m.userData.level===level)
+        if(!base)throw Error('Missing crowd mesh '+variant+' '+level)
+        batches.push(batchFor(stage,group,origin,base,members,sources,level==='near'))
+      }
     }
     shadows.count=people.length
     byPlace.push({start,group,shadows,batches,people,origin})
@@ -304,15 +282,23 @@ export async function gathering(stage,sites,interactive=false){
         shadows.setMatrixAt(o.uid,instance.matrix)
       }
       shadows.instanceMatrix.needsUpdate=true
-
     }
   }
   function cull(p,frustum){
-    for(const {group,start,origin,batches,shadows} of byPlace){
+    const focal=s.uCss.value.y*camera.projectionMatrix.elements[5]
+    for(const {group,start,origin,batches,shadows,people} of byPlace){
       const d=camera.position.distanceToSquared(origin)
       group.visible=start?p.t<33&&d<483**2:p.t>93&&d<1965**2
       if(group.visible){
-        for(const b of batches)b.upload(frustum)
+        for(const o of people){
+          test.center.copy(o.position)
+          test.center.y+=.976
+          o.inSight=frustum.intersectsSphere(test)
+          o.range=camera.position.distanceTo(test.center)-test.radius
+          // The same member always gets the same tier on a seek.
+          o.near=o.inSight&&focal>Math.max(.01,o.range)*(s.uHigh.value<.83?418:276)
+        }
+        for(const b of batches)b.upload()
         shadows.visible=batches.some(b=>b.batch.count>0)
       }
     }

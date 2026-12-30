@@ -9,8 +9,8 @@ const specs = {
   mupeiling_arms: ['TEXCOORD_0 _TONES _DIGIT _SHELTER', 'Bracer Wrist Index1 Little3 Thumb3'],
   mu_v004: ['', 'Root Pelvis Chest Head Hand_R Hand_L UpperArm_R Forearm_R Middle1_R'],
   feng_v005: ['TEXCOORD_0','mixamorig:Hips mixamorig:Head mixamorig:RightHand FG_Ribbon_1_1'],
-  crowd_m: ['TEXCOORD_0 _CAST _CLOAK'],
-  crowd_w: ['TEXCOORD_0 _CAST _CLOAK'],
+  crowd_m: ['TEXCOORD_0 COLOR_0 _CAST _CLOAK'],
+  crowd_w: ['TEXCOORD_0 COLOR_0 _CAST _CLOAK'],
   jade_flask: ['TEXCOORD_0'],
 }
 for (const [name,[attributes,joints]] of Object.entries(specs)) {
@@ -24,6 +24,14 @@ for (const [name,[attributes,joints]] of Object.entries(specs)) {
   check(doc.buffers.length===(name==='mu_v004'?2:1) && doc.buffers[0].byteLength<=u32(end),'binary data')
   for (const ref of [...doc.buffers,...doc.images??[]]) check(!ref.uri || ref.uri.startsWith('data:'),'external dependency')
   for (const v of doc.bufferViews) check((v.byteOffset??0)+v.byteLength<=doc.buffers[v.buffer].byteLength,'bufferView range')
+  if(name.startsWith('crowd_')){
+    const variants=name==='crowd_m'?['M01','M02','M03','M04']:['W01','W07']
+    const pairs=variants.flatMap(id=>['near','far'].map(level=>id+'_'+level))
+    const nodes=doc.nodes.filter(n=>n.mesh!=null)
+    assert.deepEqual(nodes.map(n=>n.extras.variant+'_'+n.extras.level).sort(),pairs.sort(),name+' · near/far variants')
+    check(new Set(nodes.map(n=>n.mesh)).size===pairs.length,'distinct detail levels')
+    check(doc.images.length===3&&doc.images.every(i=>i.bufferView!=null),'embedded textures')
+  }
   if(name==='feng_v005')check(doc.animations.length===6&&doc.images.every(i=>i.bufferView!=null),'Feng rig and textures')
   if(name==='mu_v004'){
     const ext='EXT_meshopt_compression'

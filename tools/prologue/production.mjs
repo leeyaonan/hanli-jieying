@@ -57,17 +57,23 @@ await check(async({page,shot})=>{
   await press('KeyE')
   await wait(200)
   assert.equal(await visible('#plaza'),true)
-  // W on entry passes just to the side of the seal. Walk back across
-  // the rim and interact without stopping, centring or facing the seal.
+  // Inspect all four cues in the frame that crosses the seal. Separate
+  // protocol round trips can move the avatar past the opposite edge.
   await page.keyboard.down('KeyS')
-  await page.waitForSelector('.p-guide.near',{timeout:6000})
-  assert.ok(await visible('.p-exit'))
-  assert.ok(!await visible('.p-route'))
-  assert.equal(await page.$eval('.p-notice',el=>getComputedStyle(el).opacity),'0')
-  assert.equal(await page.$eval('.p-guide small',el=>el.innerText),'已到达')
+  const arrival=await page.waitForFunction(()=>{
+    const guide=document.querySelector('.p-guide.near')
+    if(!guide)return false
+    return {
+      exit:!!document.querySelector('.p-exit').getClientRects().length,
+      route:!!document.querySelector('.p-route').getClientRects().length,
+      opacity:getComputedStyle(document.querySelector('.p-notice')).opacity,
+      caption:guide.querySelector('small').innerText,
+    }
+  },{timeout:6000})
+  await page.keyboard.up('KeyS')
+  assert.deepEqual(await arrival.jsonValue(),{exit:true,route:false,opacity:'0',caption:'已到达'})
   await shot('departure')
   await press('KeyE')
-  await page.keyboard.up('KeyS')
   await page.waitForSelector('#hud',{visible:true,timeout:6000})
   await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>1.96)
   await press('Digit2')

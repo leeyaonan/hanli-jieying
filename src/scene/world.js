@@ -75,8 +75,9 @@ export async function makeWorld(canvas) {
   await readyForDetail
   const ranges=addRanges(stage)
   const sites=makeSites(stage)
-  const rug=flyingSilk(stage)
-  const [crowd,mu,fx,titles]=await Promise.all([gathering(stage,sites),createMu(stage),manifestation(stage,params),afterword(stage)])
+  const [rug,crowd,mu,fx,titles]=await Promise.all([
+    flyingSilk(stage),gathering(stage,sites),createMu(stage),manifestation(stage,params),afterword(stage),
+  ])
   const casting=casterIndex(stage,mu,crowd)
   const firstLight=score.byKey.get(edit.manifest.begin).cueIn
   const walk=walker(crowd,sites.garden),lenses=cameras(stage,mu,crowd.plaza)

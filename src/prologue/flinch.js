@@ -71,6 +71,9 @@ export function flinch(f){
   let age=10,heat=0,previous=0
   return {
     reset(){age=10;heat=previous=f.marks=0;value.set(0,0,0,0)},
+    // The injury level is fixed at departure. Only these clocks still run.
+    snapshot(){return {age,heat}},
+    restore(state){age=state.age;heat=state.heat},
     hit(hits){
       previous=value.w
       f.marks=Math.min(hits,12)

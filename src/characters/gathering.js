@@ -184,6 +184,7 @@ export async function gathering(stage,sites,interactive=false){
   const {s,scene,camera}=stage
   const models=await Promise.all([actor('crowd_m'),actor('crowd_w')])
   const r=rng(630274),disciplines=[],plaza=[]
+  let standIn
   const instance=new T.Object3D()
   const byPlace=[]
   const test=new T.Sphere(undefined,1.57)
@@ -213,13 +214,18 @@ export async function gathering(stage,sites,interactive=false){
         // Preserve random samples formerly used for dye.
         r();r()
         if(!sex)r()
-        if(start&&interactive&&role==='K')return
         const variant=costume(role,i,start,uid)
         style.setXYZW(i,q,sex,kind,role==='K'?1:0)
         const yaw=role==='K'?1.312:start?Math.atan2(29-x,-4.1-z)+(q-.5)*.64:Math.PI+Math.atan2(x,25.-z*.2)*.58+(q-.5)*.448
         const person={x,z,role,variant,sex,kind,height,waist,yaw,a,b,c,q,i,pose,arms,knees,uid,matrix:new T.Matrix4(),
           position:origin.clone().add(V(x,0,z)),radius:sex?.253:.282}
-        people.push(person)
+        // Reserve batch capacity for the S003 stand-in, but keep him out
+        // of collision, applause, contact shadows and both drawing tiers
+        // while the interactive Feng is present.
+        if(start&&interactive&&role==='K'){
+          standIn=person
+          person.near=null
+        }else people.push(person)
         if(!variants.has(variant))variants.set(variant,[])
         variants.get(variant).push(person)
       })
@@ -232,10 +238,17 @@ export async function gathering(stage,sites,interactive=false){
     shadows.count=people.length
     byPlace.push({start,group,shadows,batches,people,origin})
   }
+  function restoreStandIn(){
+    if(!standIn)return
+    plaza.splice(standIn.uid,0,standIn)
+    for(let i=standIn.uid;i<plaza.length;i++)plaza[i].uid=i
+    standIn=null
+  }
   function update(p,reaction,plaza) {
     for(const location of byPlace){
       const {start,shadows,people,origin}=location
       if((start&&p.t>33)||(!start&&p.t<93))continue
+      shadows.count=people.length
       for(const o of people){
         const {i,x,z,a,b,c,q,sex,height,waist}=o
         const t=p.t
@@ -303,5 +316,5 @@ export async function gathering(stage,sites,interactive=false){
       }
     }
   }
-  return {people:disciplines,plaza,update,cull,byPlace}
+  return {people:disciplines,plaza,update,cull,byPlace,restoreStandIn}
 }

@@ -46,6 +46,7 @@ try{
     assert.equal(report.bones,188)
     console.log('OK · 1,348 original frames, 12 shots, 79 meshes, 188 bones')
     const rows=[]
+    const poses=new Map()
     const sample=async(frame,view,save=true)=>{
       const row=await page.evaluate((f,v)=>window.sampleFX(f,v),frame,view)
       const active=frame>=18487&&frame<=19834
@@ -60,17 +61,27 @@ try{
         assert.ok(Math.abs(row.scale-(terrace?2250:1037.76))<1e-6)
         if(frame===18772)assert.deepEqual(row.depth,[1,1])
       }else assert.equal(row.visible,0)
+      if(frame===18772&&(view===1||view===5)){
+        const pose=await page.evaluate(()=>Array.from(window.__main.fx.actor.bones.image.data))
+        if(poses.has(view))assert.deepEqual(pose,poses.get(view),'Restore the full skinning pose on seek')
+        else poses.set(view,pose)
+      }
       rows.push(row)
       if(save)await shot('F'+frame+'-'+view)
       return row
     }
     await sample(18486,1,false)
     await sample(18487,5,false)
+    // The near camera used to follow the bowed head into a peak at 03:21.
+    const rise=await sample(18641,3)
+    assert.ok(rise.pos[2]>1200,'Stay on the outer rail before the head clears the mountain')
+    await sample(18704,3)
     for(const frame of [18718,18772,18877,18925,18955,19148,19175,19344,19399,19545,19639,19745]){
       for(const view of [1,5])await sample(frame,view)
     }
     for(const view of [2,3,4])await sample(18772,view)
     for(const view of [2,3,4])await sample(19399,view)
+    assert.ok(poses.get(1).some((v,i)=>Math.abs(v-poses.get(5)[i])>.001),'Two distinct performances')
     await sample(19834,5,false)
     await sample(19835,5,false)
     for(const view of [1,5]){

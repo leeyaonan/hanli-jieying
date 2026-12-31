@@ -67,8 +67,8 @@ export async function remake(stage,params){
     actor.update(t)
     if(args.pose||terrace)return args
 
-    const shot=shotAt(t)
     if(mode===5){
+      const shot=shotAt(t)
       // These wide shots use the surrounding film's own camera.
       if((shot===125&&t<4.36)||shot===134||shot===136)return args
       return {...args,...inWorld(lens(t),a.base,size)}
@@ -76,11 +76,14 @@ export async function remake(stage,params){
     if(mode===2){
       // Preserve the interactive orbit, including its terrain guard.
       p.summit.y=Math.max(HIGH_WATER,a.base+size*(actor.focus.y-.26))
-    }else if(mode===3&&t>=6&&shot<136){
-      // Keep the close camera outside both sleeves, tracking the new head.
+    }else if(mode===3){
+      // The head starts inside the mountain. Stay on the high rail until
+      // it clears the ridge, then track it until the last flecks disperse.
+      const weight=smooth(7.42,10.46,t)*(1-smooth(46.6,49.35,t))
+      if(!weight)return args
       const {x,y,z}=actor.focus
       const near=orbit([0,16*Math.sin(.22*t),-6,.84,35,x,y-.075,z])
-      return {...args,...inWorld(near,a.base,size)}
+      a.close={weight,...inWorld(near,a.base,size)}
     }
     return args
   }

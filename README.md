@@ -8,13 +8,15 @@
 
 这是《凡人修仙传》的非官方同人项目。场景由 **Three.js、WebGL 2 和 GLSL** 实时绘制。你可以在同一秒切换镜头，绕到人物侧面看动作，也可以落地后自己走上观礼台。全程无需视频文件、后端服务或建模平台账号。
 
-## 重制预览 · v2.0.0-alpha.5
+## 重制预览 · v2.0.0-alpha.6
 
-本轮接入了慕沛灵、青玉酒葫芦、红绫飞毯、天地异象、互动序章和六款观礼弟子。序章与正片共用同一份慕沛灵模型。韩立法相仍沿用初版。
+正片默认使用 **韩立法相 v029**。从[观礼台结印](http://127.0.0.1:5173/?t=208.45647)开始，按 `1` 从慕沛灵眼中看两峰之间的手印，按 `5` 切到导演的侧面全景。两个机位共用时钟，各自保留动作、站位与尺度。也可[对照初版法相](http://127.0.0.1:5173/?t=208.45647&faxiang=original)。
+
+本分支已接入慕沛灵、青玉酒葫芦、红绫飞毯、天地异象、互动序章和六款观礼弟子。序章与正片共用同一份慕沛灵模型。
 
 ## 本地运行
 
-推荐 Node.js 22.12 或更新的 22.x、npm 10 和开启硬件加速的桌面浏览器。运行所需的模型、贴图和声音随 Git 提供。首次加载需要解码约 114 MiB 模型，建议在桌面电脑打开。
+推荐 Node.js 22.12 或更新的 22.x、npm 10 和开启硬件加速的桌面浏览器。运行所需的模型、贴图和声音随 Git 提供。默认首页的发布包需下载约 181 MiB 模型和 50 MiB 法相状态与流迹，另有贴图和声音，建议在桌面电脑打开。
 
 ```sh
 git clone --branch integration/remake --single-branch https://github.com/leeyaonan/hanli-jieying.git
@@ -54,11 +56,13 @@ npm run dev -- --port 5173 --strictPort
 
 以远处的塔檐作参照，看左右两股灵气越过山脊、聚向同一点。再跳到 [03:03](http://127.0.0.1:5173/?t=183.3)，看光柱冲开云层。
 
-### [03:44 · 法相长啸](http://127.0.0.1:5173/?t=224.5)
+### [03:51 · 云中展臂](http://127.0.0.1:5173/?t=231.58)
 
-![韩立仰首展臂，青光穿过云海，山脊与楼阁留在前景](docs/images/release.jpg)
+法相从 [03:12.56](http://127.0.0.1:5173/?t=192.56) 起进入正片。第一视角和远景使用 FX29，环绕、近景和导演机位使用 FX28。两组表演的手臂姿态与位置不同，这一段切换机位会直接切到同一时刻。按空格暂停再换机，可以细看衣发、光轮和云雾。
 
-| [03:31 · 结印](http://127.0.0.1:5173/?t=211.4) | [04:09 · 天光](http://127.0.0.1:5173/?t=249.6) |
+![韩立展臂，青光穿过云海，山脊与楼阁留在前景](docs/images/release.jpg)
+
+| [03:28 · 结印](http://127.0.0.1:5173/?t=208.45647) | [04:09 · 天光](http://127.0.0.1:5173/?t=248.66167) |
 |:---:|:---:|
 | ![闭目结印时的正面轮廓和手势](docs/images/seal.jpg) | ![从弟子身后仰望日轮中的法相](docs/images/sun.jpg) |
 | 主观机位看指尖、眉眼与背光 | 按 `5` 看法相与观礼弟子的尺度 |
@@ -82,18 +86,20 @@ npm run dev -- --port 5173 --strictPort
 
 ## 改一处试试
 
-**第一次建议从光轮下手。** 打开[法相独立打样页](http://127.0.0.1:5173/src/sandbox/faxiang.html)，拖动旋转、滚轮缩放。按 `G` 展开参数，找到「背光 · 光轮与虹弧」，把「半径」`corona.radius` 从 `0.826` 改为 `0.95`，看看光轮与肩线之间的距离。`V` 可轮换能量体、无流纹和黑剪影。`R` 回到原机位。
+v029 的[运行模块](src/characters/faxiang/)把[双动作模型](assets/models/faxiang_v029.glb)与[状态、流迹](assets/faxiang/v029/)组合起来。调整[台前位置](src/characters/faxiang/台前.js)时，可先看正片 208.46 秒的手印，再看 231.58 秒的两袖。调整[导演轨道](src/characters/faxiang/机位.js)时按 `5` 复查。
+
+**初版光轮打样**　打开[初版独立打样页](http://127.0.0.1:5173/src/sandbox/faxiang.html)，拖动旋转、滚轮缩放。按 `G` 展开参数，找到「背光 · 光轮与虹弧」，把「半径」`corona.radius` 从 `0.826` 改为 `0.95`，看看光轮与肩线之间的距离。`V` 可轮换能量体、无流纹和黑剪影。`R` 回到原机位。
 
 ![独立法相打样页，右侧面板可以调整材质、光轮、灵息、云海和镜头](docs/images/lab.jpg)
 
-点击「导出参数」，用下载的 JSON 替换 [src/data/faxiang_params.json](src/data/faxiang_params.json)，再回主场景检查。打样页使用独立的 53.92 秒时间轴，主场景另有镜头节奏和第一人称反应。
+点击「导出参数」，用下载的 JSON 替换 [src/data/faxiang_params.json](src/data/faxiang_params.json)，再回[初版对照入口](http://127.0.0.1:5173/?t=208.45647&faxiang=original)检查。打样页使用独立的 53.92 秒时间轴，主场景另有镜头节奏和第一人称反应。
 
 |想改什么|从哪里开始|
 |---|---|
-|脸型、手指、发束|[模型与 Blender 编辑指南](assets/README.md) · [法相材质](src/shaders/spirit.frag.glsl) · [手掌](src/characters/palm.js)|
+|脸型、手指、发束|[模型与 Blender 编辑指南](assets/README.md) · [灵体材质](src/characters/faxiang/灵体.js) · [双动作采样](src/characters/faxiang/法相.js)|
 |飞毯、引酒、袖口|[飞毯](src/effects/carpet.js) · [酒液](src/effects/wine.js) · [慕沛灵动作](src/characters/mu-motion.js) · [模型与手部](src/characters/mu.js)|
 |千峰、观礼台、弟子位置|[山体](src/scene/terrain.js) · [观礼台](src/scene/court/) · [群像](src/characters/gathering.js)|
-|冲天光柱、灵潮、长啸收势|[光柱](src/effects/column.js) · [灵潮](src/effects/fusion.js) · [收势](src/characters/recovery.js)|
+|冲天光柱、灵潮、长啸收势|[光柱](src/effects/column.js) · [灵潮](src/effects/fusion.js) · [聚散](src/characters/faxiang/聚散.js)|
 |机位与节奏|[第一人称与环绕](src/camera/eyes.js) · [导演镜头](src/camera/director.js) · [剪辑表](src/data/timeline.json)|
 |配乐、字幕与片尾|[四条音轨](assets/audio/) · [声音同步](src/sound/dialogue.js) · [台词](src/data/dialogue.json) · [七幅题字](assets/calligraphy/) · [时间与排版](src/data/afterword.json) · [消散](src/effects/afterword.js)|
 
@@ -111,17 +117,17 @@ npm run check:dist
 npm run preview -- --port 4173 --strictPort
 ```
 
-打开[本地预览](http://127.0.0.1:4173/)，试着从开场直接拖到 **03:30**。首页加载六个模型，时间链接加载五个。进入前完成解码和场景预热，跳转时无需补载。单独打开[法相调参页](http://127.0.0.1:4173/src/sandbox/faxiang.html)只加载法相。
+打开[本地预览](http://127.0.0.1:4173/)，试着从开场直接拖到 **03:30**。首页加载六个模型，时间链接加载五个。进入前完成解码和场景预热，跳转时无需补载。单独打开[初版法相调参页](http://127.0.0.1:4173/src/sandbox/faxiang.html)只加载初版法相。
 
-构建包含四条正片音轨、三段序章音频、七张题字和五张飞毯贴图。`npm run check:dist` 会核对入口引用，逐个比对文件内容。发布时请一并更新 `dist/` 中的页面、脚本和资源。
+构建包含四条正片音轨、三段序章音频、七张题字和五张飞毯贴图，另有 v029 的状态表与流迹数据。`npm run check:dist` 会核对入口引用，逐个比对文件内容。发布时请一并更新 `dist/` 中的页面、脚本和资源。
 
-[构建工具](tools/pack-model.mjs) 对已经压缩的慕沛灵 v004 直接复用，对其余模型做无损压缩。六个 GLB 合计从 **127.61 MiB 降至 114.33 MiB**，保留顶点精度、索引顺序、骨骼和纹理。其中酒葫芦从 2.00 MiB 压缩至 1.37 MiB。`npm run check:dist` 会解码构建产物，逐块对照原件，并核对两个页面的预加载清单。修改模型时请使用 [assets/models/](assets/models/) 里的原件。
+[构建工具](tools/pack-model.mjs) 对已经压缩的慕沛灵 v004 直接复用，对其余模型做无损压缩。默认首页六个 GLB 合计从 **215.91 MiB 降至 180.96 MiB**，保留顶点精度、索引顺序、骨骼和纹理。其中酒葫芦从 2.00 MiB 压缩至 1.37 MiB。`npm run check:dist` 会解码构建产物，逐块对照原件，并核对两个页面的预加载清单。修改模型时请使用 [assets/models/](assets/models/) 里的原件。
 
 ## 常见问题
 
 **加载失败**　通过 HTTP 打开，避免双击 HTML。进入前会预加载当前版本使用的模型。传输中断时，页面会对出错的模型自动重试，最多两次。
 
-- `MODEL_DOWNLOAD` 表示模型下载失败。可点「重新加载」，若仍失败，请在浏览器网络面板查看对应 GLB 的请求和状态码。
+- `MODEL_DOWNLOAD` 表示模型或配套文件下载失败。可点「重新加载」，若仍失败，请在浏览器网络面板查看对应文件的请求和状态码。
 - `MODEL_DATA` 表示模型数据无法解析。检查返回内容是否为完整的 GLB，开发时可执行 `npm test
 npm run check:assets` 和 `npm run check:dist`。
 - `WEBGL2` 表示图形上下文创建失败。检查浏览器的图形加速设置，重启浏览器后再试。

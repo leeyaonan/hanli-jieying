@@ -22,13 +22,16 @@ npm run preview -- --port 4173 --strictPort
 ```sh
 npm run smoke -- http://127.0.0.1:4173/ --retry
 npm run smoke -- http://127.0.0.1:4173/ --original-flask
+npm run smoke -- http://127.0.0.1:4173/ --original-faxiang
+npm run test:faxiang
 npm run test:prologue
 ```
 
 如果没有自动找到浏览器，请把环境变量 `CHROME_PATH` 设为可执行文件路径。也支持测试形如 `http://127.0.0.1:4173/hanli-jieying/` 的本地子路径，末尾保留斜杠。
 
-- `check:dist` 会逐块解码比对六个模型，并核对预加载、正片与序章声音、题字和飞毯贴图。
-- `smoke` 通过正片时间链接加载五个 GLB，检查配乐、静音、字幕、画质、暂停、拖动进度条、跳转、机位和独立调参页。`--retry` 会主动打断一次慕沛灵模型下载。`--original-flask` 只取四个 GLB，跳过青玉酒葫芦。
+- `check:dist` 会逐块解码比对七个模型，并核对法相状态和流迹、预加载、正片与序章声音、题字和飞毯贴图。
+- `smoke` 通过正片时间链接加载五个 GLB，检查配乐、静音、字幕、画质、暂停、拖动进度条、跳转、机位和独立调参页。`--retry` 会各打断一次慕沛灵模型和 v029 流迹下载。`--original-faxiang` 检查初版回退，不应下载 v029 模型、状态或流迹。`--original-flask` 只取四个 GLB，跳过青玉酒葫芦。
+- `test:faxiang` 自行启动本机开发服务，核对 12 镜的 1,348 个时间点、五机位采样、两层深度、片尾与倒拖。截图和记录默认写入 `qa-output/`。运行前请取消用于其他站点的 `TEST_URL`。
 - `test:prologue` 需要构建后的预览站，默认使用 4173 端口。通过 `TEST_URL` 可指定其他本机地址。检查从殿前进入、普通与蓄力出掌、对话、离开、起飞、倒拖与重播。此入口应加载六份模型，各一次。
 
 |修改内容|建议检查|

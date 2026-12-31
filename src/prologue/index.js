@@ -1,6 +1,4 @@
 import {Group,Object3D} from 'three'
-import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js'
-import {FXAAShader} from 'three/addons/shaders/FXAAShader.js'
 import {loadModel,getMuV4} from '../characters/asset.js'
 import {PLAZA} from '../scene/air/ranges.js'
 import {contacts} from '../characters/contacts.js'
@@ -37,9 +35,7 @@ export function prologue(world,assets,options){
   stage.scene.add(root)
   root.updateMatrixWorld(true)
   const court=arena(crowd.plaza)
-  const smoothEdges=new ShaderPass(FXAAShader)
-  smoothEdges.uniforms.resolution=stage.lens.uniforms.uPixel
-  stage.composer.insertPass(smoothEdges,stage.composer.passes.indexOf(stage.lens))
+  const {smoothEdges}=stage
   const originalGrain=stage.lens.uniforms.uLensGrain.value
   stage.lens.uniforms.uLensGrain.value=originalGrain*.42
   const m=createMuRig(assets[0],PLAZA),f=createFeng(assets[1],PLAZA,court,event)

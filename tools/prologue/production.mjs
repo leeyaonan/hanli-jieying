@@ -83,11 +83,16 @@ await check(async({page,shot})=>{
   // The encounter must stay closed after a seek back through the departure.
   await press('Space')
   await page.waitForSelector('#pause[title^="继续"]')
-  for(const t of [123.4,1.25,9,1.25]){
+  for(const t of [123.4,208.45647,248.66167,274.48,1.25,9,1.25]){
+    if(t===208.45647)await press('Digit1')
+    if(t===248.66167)await press('Digit5')
     await page.$eval('#seek',(el,t)=>{el.value=t;el.dispatchEvent(new Event('input'))},t)
     await page.waitForFunction(s=>document.querySelector('.elapsed').textContent===s,{},new Date(t*1000).toISOString().slice(14,19))
     assert.equal(await visible('#plaza'),false)
+    if(t===208.45647)await shot('terrace')
+    if(t===248.66167)await shot('director')
   }
+  await press('Digit2')
   await shot('rewind')
   await press('KeyR')
   await page.waitForFunction(()=>{const t=document.querySelector('#seek').valueAsNumber;return t>.2&&t<1})
@@ -96,5 +101,7 @@ await check(async({page,shot})=>{
   const glbs=await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.glb')).map(r=>r.name))
   assert.equal(new Set(glbs).size,6)
   assert.equal(glbs.length,6)
+  assert.equal(glbs.filter(url=>url.includes('/faxiang_v029-')).length,1)
+  assert.ok(glbs.every(url=>!url.includes('/faxiang-')))
   console.log('OK · packaged entry, six GLB requests, actions, exit, flight, rewind, restart')
 },{url:'http://127.0.0.1:4173/',width:1440,height:810})

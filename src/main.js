@@ -132,7 +132,12 @@ function play(world,audio,assets){
   }
   function choose(n){
     if(n===view.view)return
-    view.select(n,player.p,time,isStopped()?0:rate)
+    // The terrace and the director use different performances and scales.
+    // Cut on the same cue instead of flying the camera through the rig.
+    if(world.fx.active){
+      view.cut(n)
+      dirty=true
+    }else view.select(n,player.p,time,isStopped()?0:rate)
     if(!hidden)ui.say(views[n])
   }
   function keydown(e){

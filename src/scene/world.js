@@ -16,6 +16,8 @@ import {addRanges} from './air/ranges.js'
 import {V,rad,pulse,smooth} from './math.js'
 import {cameras} from '../camera/eyes.js'
 import {walker} from '../player/walk.js'
+import {originalFaxiang} from '../characters/asset.js'
+import {remake} from '../characters/faxiang/index.js'
 import {manifestation,manifestationState} from '../characters/manifestation.js'
 import {score,config,edit,sayingAt,talking} from '../timeline/score.js'
 import {perception,recoil} from '../timeline/pressure.js'
@@ -76,7 +78,8 @@ export async function makeWorld(canvas,interactive=false) {
   const ranges=addRanges(stage)
   const sites=makeSites(stage)
   const [rug,crowd,mu,fx,titles]=await Promise.all([
-    flyingSilk(stage),gathering(stage,sites,interactive),createMu(stage),manifestation(stage,params),afterword(stage),
+    flyingSilk(stage),gathering(stage,sites,interactive),createMu(stage),
+    originalFaxiang?manifestation(stage,params):remake(stage,params),afterword(stage),
   ])
   const casting=casterIndex(stage,mu,crowd)
   const firstLight=score.byKey.get(edit.manifest.begin).cueIn
@@ -107,7 +110,7 @@ export async function makeWorld(canvas,interactive=false) {
     const local=p.t-firstLight
     const apparition=manifestationState(local)
     p.fx=apparition
-    if(local<0)fx.update(apparition,{weather:false})
+    if(originalFaxiang&&local<0)fx.update(apparition,{weather:false})
     weather(p)
     // The landscape can breathe on the last frame, while time, dialogue
     // and the camera stay at the end of the cut.
@@ -147,13 +150,14 @@ export async function makeWorld(canvas,interactive=false) {
     after(p)
     vault(p)
     recall(p)
+    const view=originalFaxiang?args:fx.place(p,mode,args)
     mu.hero.visible=!args.plaza?.active
     if(args.plaza?.active){
       rug.platform.visible=false
       args.plaza.look(camera)
-    }else lenses.aim(mode,p,args)
+    }else lenses.aim(mode,p,view)
     if(local>=0){
-      // Share the lab's gesture clock, rig and lights.
+      // Update the light field after the final camera pose has been resolved.
       s.uDay.value=0
       fx.update(apparition)
     }
@@ -162,7 +166,7 @@ export async function makeWorld(canvas,interactive=false) {
     const enabled=mode===1&&!args.pose?0:1
     const blur=args.plaza?.active?0:enabled*(1.-smooth(1.54,4.1,dist))*smooth(.47,1.06,dist)
     const focus=args.plaza?.active?camera.userData.portrait:null
-    volume.focus(focus?.depth??dist,focus?.aperture??.0067*blur,p.energy.crestWind,p.energy.releaseMist+p.energy.unseal)
+    volume.focus(focus?.depth??dist,focus?.aperture??.0067*blur,p.energy.crestWind,fx.active?0:p.energy.releaseMist+p.energy.unseal)
     frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     ranges.update(camera,frustum)
     if(args.plaza?.active)p.closeCourt=args.plaza.center

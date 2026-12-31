@@ -9,6 +9,7 @@ import {join} from 'node:path'
 const site = new URL(process.argv[2] || 'http://127.0.0.1:5173/')
 const retry = process.argv.includes('--retry')
 const originalFlask = process.argv.includes('--original-flask')
+const originalFaxiang = process.argv.includes('--original-faxiang')
 const expected = originalFlask ? 4 : 5
 assert.ok(site.protocol==='http:' && site.hostname==='127.0.0.1' && site.pathname.endsWith('/'),
   'Use a local address ending in /')
@@ -31,17 +32,18 @@ try {
   })
   const page = await browser.newPage()
   page.setDefaultTimeout(60000)
-  const errors = [], models = []
-  let interrupted = false
+  const errors = [], models = [], effects = []
+  let interrupted = false, trailInterrupted = false
   page.on('pageerror',err=>errors.push(err.message))
   page.on('console',m=>{
-    if (interrupted && m.text().includes('net::ERR_CONNECTION_RESET')) return
+    if ((interrupted||trailInterrupted) && m.text().includes('net::ERR_CONNECTION_RESET')) return
     if (m.type()==='error') errors.push(m.text())
   })
   page.on('response',r=>{
     if (r.status()>=400) errors.push(r.status()+' '+r.url())
     const path = new URL(r.url()).pathname
     // In dev, Vite also serves a tiny JS URL module at *.glb?import&url.
+    if (r.request().resourceType()!=='script' && /\/(state|trails)(?:-[\w-]+)?\.(json|bin)$/.test(path)) effects.push(path)
     if (path.endsWith('.glb') && r.request().resourceType()!=='script') models.push(path)
   })
   await page.setRequestInterception(true)
@@ -52,14 +54,28 @@ try {
       interrupted = true
       return req.abort('connectionreset')
     }
+    if (retry && !trailInterrupted && url.startsWith(site.href) && req.resourceType()!=='script'
+        && /\/trails(?:-[\w-]+)?\.bin$/.test(new URL(url).pathname)) {
+      trailInterrupted = true
+      return req.abort('connectionreset')
+    }
     if (url.startsWith(site.href) || /^(blob:|data:)/.test(url)) return req.continue()
     errors.push('Unexpected request '+url)
     return req.abort()
   })
-  await page.goto(new URL(originalFlask?'?t=14&flask=original':'?t=14',site).href,{waitUntil:'domcontentloaded'})
+  const film=new URL('?t=14',site)
+  if(originalFlask)film.searchParams.set('flask','original')
+  if(originalFaxiang)film.searchParams.set('faxiang','original')
+  await page.goto(film.href,{waitUntil:'domcontentloaded'})
   await page.waitForSelector('#enter',{visible:true})
   assert.equal(interrupted,retry,'Expected the simulated model interruption before entry')
-  if (interrupted) console.log('OK · recovered from an interrupted model request')
+  assert.equal(trailInterrupted,retry&&!originalFaxiang)
+  if (interrupted) console.log('OK · retry after interrupted transfers')
+  assert.equal(models.some(path=>path.includes('/faxiang_v029')),!originalFaxiang)
+  assert.equal(models.some(path=>/\/faxiang(?:-[\w-]+)?\.glb$/.test(path)),originalFaxiang)
+  assert.equal(effects.length,originalFaxiang?0:2)
+  assert.equal(new Set(effects).size,effects.length)
+  console.log('OK ·',originalFaxiang?'original':'v029','apparition and',effects.length,'support files')
   assert.equal(models.length,expected,'Expect one fetch per GLB before entry')
   assert.equal(new Set(models).size,expected,'Each requested model should be available')
   assert.equal(models.some(path=>/\/jade_flask(?:-[\w-]+)?\.glb$/.test(path)),!originalFlask,'Default jade flask')
@@ -108,7 +124,12 @@ try {
     await page.waitForFunction(s=>document.querySelector('.elapsed').textContent===s,
       {},new Date(t*1000).toISOString().slice(14,19))
   }
-  await page.keyboard.press('5')
+  await page.$eval('#seek',input=>{input.value=208.45647;input.dispatchEvent(new Event('input'))})
+  await page.waitForFunction(()=>document.querySelector('.elapsed').textContent==='03:28')
+  for(const view of [5,1,2,3,4,5]){
+    await page.keyboard.press(String(view))
+    await page.waitForFunction(n=>Number(document.querySelector('main').dataset.view)===n,{},view)
+  }
   await page.waitForFunction(()=>document.querySelector('#camera-select').textContent.includes('导演'))
   assert.equal(models.length,expected,'No model fetches during playback or scrubbing')
   console.log('OK ·',expected,'GLBs before entry, play, music, pause, drag to 03:30, seek, camera')
@@ -121,6 +142,7 @@ try {
   await page.waitForFunction(()=>document.querySelector('#mode').textContent==='无流纹')
   assert.equal(models.length,1,'Lab only needs one model')
   assert.match(models[0],/\/faxiang(?:-[\w-]+)?\.glb$/)
+  assert.equal(effects.length,originalFaxiang?0:2,'No extra v029 requests while seeking or inspecting the original lab')
   assert.deepEqual(errors,[])
   console.log('OK · material lab, no remote assets or page errors')
 } finally {

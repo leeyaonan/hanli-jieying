@@ -192,8 +192,15 @@ function closeSummit(camera,p,focus){
   const a=rad(curve(keys,t,1)),d=curve(keys,t,2)*k
   const y0=HIGH_WATER+p.fx.elevation
   camera.position.set(Math.sin(a)*d,y0+(curve(keys,t,3)-HIGH_WATER)*k,Math.cos(a)*d)
-  camera.lookAt(look.set(0,y0+(curve(keys,t,4)-HIGH_WATER)*k,curve(keys,t,5)*k))
+  look.set(0,y0+(curve(keys,t,4)-HIGH_WATER)*k,curve(keys,t,5)*k)
   camera.fov=curve(keys,t,6)
+  if(p.fx.close){
+    const {weight,pose,target}=p.fx.close
+    camera.position.lerp(offset.fromArray(pose),weight)
+    look.lerp(offset.fromArray(target),weight)
+    camera.fov=lerp(camera.fov,pose[5],weight)
+  }
+  camera.lookAt(look)
   camera.near=1.17
 }
 function distantSite(camera,p){

@@ -1,9 +1,11 @@
 // Check the project's Three.js contract, not just whether a GLB opens in a viewer.
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
 const read = file => readFileSync(new URL('../assets/models/' + file, import.meta.url))
 const specs = {
+  faxiang_v029: ['TEXCOORD_0 _FX','Pelvis Spine Chest Head Jaw'],
   faxiang: ['_WEAVE _FORM _RELIEF _PROFILE _MOUTH _CARVE _FACETS', 'Spine Head PalmL PalmR CarpalR IndexL3 IndexR3'],
   mupeiling: ['TEXCOORD_0 _PALETTE _DRAPE', 'Root Chest Head Jaw HairRoot HairTail CuffR BootL'],
   mupeiling_arms: ['TEXCOORD_0 _TONES _DIGIT _SHELTER', 'Bracer Wrist Index1 Little3 Thumb3'],
@@ -31,6 +33,26 @@ for (const [name,[attributes,joints]] of Object.entries(specs)) {
     assert.deepEqual(nodes.map(n=>n.extras.variant+'_'+n.extras.level).sort(),pairs.sort(),name+' · near/far variants')
     check(new Set(nodes.map(n=>n.mesh)).size===pairs.length,'distinct detail levels')
     check(doc.images.length===3&&doc.images.every(i=>i.bufferView!=null),'embedded textures')
+  }
+  if(name==='faxiang_v029'){
+    const readFX=file=>readFileSync(new URL('../assets/faxiang/v029/'+file,import.meta.url))
+    const sha=data=>createHash('sha256').update(data).digest('hex')
+    const state=readFX('state.json'),trails=readFX('trails.bin')
+    const config=JSON.parse(state),meta=doc.asset.extras
+    assert.equal(sha(state),'361bae6112e6d717b21cfa698ea2f8c130968342d8101225b0520aa462c5baaf')
+    assert.equal(sha(trails),'3585e9829819da8bd6120d0d8c8ca3e39d7f9f0833fb88deb58506bcf48b04f9')
+    assert.equal(sha(bytes),config.glb)
+    check(config.release==='v029'&&meta.source===config.source,'source version')
+    check(meta.frames===1348&&meta.frames===config.frames&&meta.fps===25&&meta.duration===53.92,'timing')
+    check(doc.images.length===48&&doc.skins[0].joints.length===188&&doc.meshes.length===79,'rig')
+    assert.deepEqual(doc.animations.map(a=>a.name).sort(),['FX28','FX29'])
+    for(const take of [config,config.terrace]){
+      check(take.marks.length===meta.frames&&take.wind.length===meta.frames,'performance data')
+    }
+    for(const clip of doc.animations){
+      check(clip.channels.length===261&&clip.samplers.every(s=>doc.accessors[s.input].count===meta.frames),clip.name)
+    }
+    assert.equal(trails.length,8*config.trail.n*(2+config.trail.row.length))
   }
   if(name==='feng_v005')check(doc.animations.length===6&&doc.images.every(i=>i.bufferView!=null),'Feng rig and textures')
   if(name==='mu_v004'){

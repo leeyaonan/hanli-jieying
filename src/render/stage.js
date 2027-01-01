@@ -42,8 +42,8 @@ export function createStage(canvas,params,{falls,landmark}={}) {
     vertexShader:'varying vec2 vUv; void main(){ vUv=uv;gl_Position=vec4(position.xy,0.,1.); }',
     fragmentShader:finish,
   })
-  // The prologue and the apparition both smooth HDR edges before the
-  // final lens pass. Keep a single pass and a shared resolution uniform.
+  // The prologue, flight and apparition share one HDR edge pass before
+  // the final lens, at the current internal resolution.
   const smoothEdges=new ShaderPass(FXAAShader)
   smoothEdges.uniforms.resolution=lens.uniforms.uPixel
   smoothEdges.enabled=false

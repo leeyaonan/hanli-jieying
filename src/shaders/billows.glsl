@@ -1,10 +1,48 @@
 uniform highp sampler3D uField;
-uniform float uClock, uFlowTime, uWeather, uHigh;
+uniform float uClock, uFlowTime, uHigh;
 uniform vec3 uOrigin;
 uniform mat3 uEyes;
-uniform sampler2D uSolid;
+uniform sampler2D uSolid,uSalt;
 uniform vec2 uShift,uScale,uNearFar;
+uniform sampler2D uCloudHistory;
+uniform mat4 uPrevClip;
+uniform vec3 uPrevEye;
+uniform float uCloudDelta;
 varying vec2 vUv;
+const vec2 windRate=vec2(2.36,-.83);
+
+// Only blend premultiplied light, opacity and the first distance moment.
+// Keep the current solid stop distance intact for the depth-aware upsample.
+vec3 accumulate(vec3 cloud,float stop,vec3 ray){
+  if(uCloudDelta<=0.||cloud.g<.005||uValleyFront.z>.3)return cloud;
+  // Undo the field translation to find this parcel in the last frame.
+  vec3 p=uOrigin+ray*(1000.*cloud.b/cloud.g);
+  p.xz+=windRate*uCloudDelta;
+  vec4 clip=uPrevClip*vec4(p,1.);
+  if(clip.w<=0.)return cloud;
+  vec2 uv=.5+.5*clip.xy/clip.w;
+  if(any(greaterThan(abs(uv-.5),vec2(.5))))return cloud;
+  float motion=length(uv-vUv);
+  if(motion>.05)return cloud;
+  vec4 old=textureLod(uCloudHistory,uv,0.);
+  float km=length(p-uPrevEye)*.001;
+  float depthError=abs(old.b/max(old.g,.001)-km)/(.025+.12*km);
+  float solidError=abs(old.a-stop)/(.023+.07*stop);
+  float change=max(max(depthError,solidError),abs(old.g-cloud.g)*8.);
+  // Fast rolling fronts and disocclusions should follow the new sample.
+  float keep=.64*(1.-smoothstep(.25,1.,change))*(1.-smoothstep(.008,.05,motion));
+  keep*=1.-smoothstep(.01,.3,uValleyFront.z);
+  float lightError=abs(old.r/max(old.g,.001)-cloud.r/cloud.g);
+  return mix(cloud,old.rgb,keep*(1.-smoothstep(.018,.087,lightError)));
+}
+
+// High-pass the existing random tile. A small offset around each midpoint
+// breaks up striations without projecting an ordered lattice onto the cloud.
+float rayPhase(){
+  vec2 uv=gl_FragCoord.xy/vec2(textureSize(uSalt,0));
+  float jitter=textureLod(uSalt,uv,0.).r-textureLod(uSalt,uv,1.).r;
+  return .5+jitter*.14;
+}
 void main(){
   vec3 viewRay=vec3((vUv*2.-1.+uShift)*uScale,-1.);
   vec3 ray=normalize(uEyes*viewRay);
@@ -15,10 +53,10 @@ void main(){
   float stopAt=hit<29.?4550.:min(4550.,hit);
   float ceiling=1.-smoothstep(.32,.83,ray.y)*smoothstep(334.,512.,uOrigin.y);
   if(ceiling<.001){gl_FragColor=vec4(0.,0.,0.,stopAt*.001);return;}
-  vec2 wind=uFlowTime*vec2(2.36,-.83);
+  vec2 wind=uFlowTime*windRate;
   vec3 stepRay=ray*vec3(.000681,.00128,.000681);
   vec3 uvw=(uOrigin+vec3(wind.x,0.,wind.y))*vec3(.000681,.00128,.000681);
-  float hash=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  float hash=rayPhase();
   hash=mix(hash,.476+.334*(hash-.476),smoothstep(185.36,186.78,uClock));
   float t=11.+10.*hash;
   float alpha=0., lit=0., depth=0.;
@@ -35,6 +73,13 @@ void main(){
   // (98 + 19) * 1.24, the lee can fall by 51, per unit of strength.
   float top=562.+148.*strength, bottom=4.-51.*strength;
   float enter=ray.y<-.00001?(uOrigin.y-top)/(-ray.y):0.;
+  // Entire segments above or below the cloud slab need no samples.
+  float endY=uOrigin.y+ray.y*stopAt;
+  if(min(uOrigin.y,endY)>=top||max(uOrigin.y,endY)<=bottom){
+    gl_FragColor=vec4(0.,0.,0.,stopAt*.001);return;
+  }
+  float highBanks=smoothstep(8.,13.,uClock)*(1.-smoothstep(43.,53.,uClock));
+  float amber=smoothstep(190.97,191.51,uClock)*(1.-smoothstep(192.25,192.714,uClock));
   float subEnd=t,stride=0.,remain=0.;
   const int maxSlices=5;
   // Keep the original 46 coarse intervals and their endpoints. Only a
@@ -105,8 +150,6 @@ void main(){
     float thin=smoothstep(288.,478.,h);
     float low=1.-smoothstep(33.,213.,h);
     float cushion=.084*exp(-abs(h-181.)*.017);
-    float highBanks=smoothstep(8.,13.,uClock)*(1.-smoothstep(43.,53.,uClock));
-    float amber=smoothstep(190.97,191.51,uClock)*(1.-smoothstep(192.25,192.714,uClock));
     float cut=.536-.039*amber+.213*thin+.295*low-cushion-.056*highBanks*smoothstep(121.,292.,h);
     cut+=.226*wake.y-(.127+.093*(a.g-.48))*wake.x;
     // Max secondary density is .234*.51 + .065*.5 < .153.
@@ -135,5 +178,5 @@ void main(){
       if(alpha>.994)break;
     }
   }
-  gl_FragColor=vec4(lit,alpha,depth,stopAt*.001);
+  gl_FragColor=vec4(accumulate(vec3(lit,alpha,depth),stopAt*.001,ray),stopAt*.001);
 }

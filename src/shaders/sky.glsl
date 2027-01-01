@@ -4,12 +4,20 @@ uniform float uSkyReach,uUmbra,uJourney,uClock, uWeather, uDay, uAirSun, uAirRif
 uniform vec3 uAirShadow, uAirFire, uAirHaze, uSunVec;
 varying vec3 vRay;
 const float PI=3.14159265;
+// The projected wind layers get very thin near the horizon. Suppress
+// unresolved octaves around their mean instead of aliasing them into specks.
+float skyDetail(vec2 p){
+  float width=max(length(dFdx(p)),length(dFdy(p)));
+  vec4 band=1.-smoothstep(vec4(.4),vec4(1.4),width*vec4(2.03,4.18,8.74,18.45));
+  return f2(p,band);
+}
 float cloudLayer(vec2 uv, float evolution) {
   vec2 bend=n3(uv*.8+evolution*.6).rg-.5;
   vec2 p=uv+bend*.55;
-  float a=f2(p);
-  float ridge=abs(f2(turn*p*2.44+evolution*.32+8.15)-.48);
-  return a*.81+ridge*.37+sn(37.*p)*.042;
+  float a=skyDetail(p);
+  float ridge=abs(skyDetail(turn*p*2.44+evolution*.32+8.15)-.48);
+  float fine=1.-smoothstep(.4,1.4,37.*max(length(dFdx(p)),length(dFdy(p))));
+  return a*.81+ridge*.37+mix(.5,sn(37.*p),fine)*.042;
 }
 void main() {
   vec3 ray=normalize(vRay);
@@ -44,7 +52,7 @@ void main() {
   float threshold=mix(.469,.38,storm)+.124*windowing*uAirRifts;
   float coverage=smoothstep(threshold-.042,threshold+.167,low);
   vec2 dSun=normalize(uSunVec.xz/(.18+uSunVec.y)-sp+.00001);
-  float shadeSample=f2(uv+.24*dSun-time*.019);
+  float shadeSample=skyDetail(uv+.24*dSun-time*.019);
   float cut=clamp((low-threshold)*3.6+(shadeSample-low)*.76,0.,1.);
   float rim=1.-smoothstep(.035,.49,cut);
   float flash=pow(c,5.)*uAirSun;

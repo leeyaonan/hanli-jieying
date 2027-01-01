@@ -11,6 +11,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "check:assets": "node tools/check-assets.mjs",
     "test": "node --test tools/prologue/logic.test.mjs",
+    "test:clouds": "node tools/test-clouds.mjs",
     "test:faxiang": "node tools/test-faxiang.mjs",
     "test:prologue": "node tools/prologue/production.mjs",
     "smoke": "node tools/smoke.mjs"

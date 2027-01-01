@@ -183,6 +183,8 @@ function play(world,audio,assets){
     budget.frame(dt,isStopped())
     const opts=controls.read(isStopped()?0:dt*rate)
     opts.blend=view.sample(dt)
+    // A paused image, seek or camera transition must stand on its own.
+    opts.continuous=!dirty&&!isStopped()&&!opts.blend
     if(time===duration)opts.linger=linger
     if(prelude)opts.plaza=prelude.film(time)
     player=world.frame(time,view.view,opts)

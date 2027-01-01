@@ -90,5 +90,8 @@ void main() {
     gl_FragColor.rgb=mix(sky,shade,uAfterword);
   }
   float grain=random2(gl_FragCoord.xy+floor(uClock*24.)*vec2(9.61,5.39))-.5;
-  gl_FragColor.rgb+=uLensGrain*grain*(.63+.37*gl_FragColor.g);
+  // Retain a little dither in flat gradients, without a moving veil of
+  // full-strength film grain on the sky and distant mist.
+  float grainWeight=mix(.32,1.,smoothstep(.004,.055,fwidth(gl_FragColor.g)));
+  gl_FragColor.rgb+=uLensGrain*grain*grainWeight*(.63+.37*gl_FragColor.g);
 }

@@ -1,13 +1,17 @@
 // Rough, steep rain-weathered stone. Sparse ochre strata between cool
 // basalt plates. Dark, moist moss at the roots supports the visible canopy.
 vec3 face=vCliff*vec3(.087,.042,.087);
+// Estimate the local world-space footprint, including foreshortening.
+// Keep broad bedding and cliff silhouettes, taper subpixel grains first.
+float footprint=max(length(dFdx(vCliff)),length(dFdy(vCliff)));
+vec3 detail=1.-smoothstep(vec3(.46),vec3(1.65),footprint*vec3(.62,1.1,3.1));
 float bedding=f3(face*vec3(.41,1.48,.42));
 vec3 fracture=vCliff*vec3(.18,.062,.18)+vec3(.72*boulder,.64*bedding,.91*flake);
 float plane=f3(fracture);
-float flint=f3(fracture.zxy*3.45+vec3(.36*bedding,.78*plane,.62*plane));
+float flint=mix(.5,f3(fracture.zxy*3.45+vec3(.36*bedding,.78*plane,.62*plane)),.34+.66*detail.x);
 vec3 grit=vec3(fracture.x,4.14*fracture.y,fracture.z)*5.1;
-float gritA=noise3(grit+.73*plane);
-float gravel=ns(grit*3.16);
+float gritA=mix(.5,noise3(grit+.73*plane),.19+.81*detail.y);
+float gravel=mix(.5,ns(grit*3.16),detail.z);
 float fractureR=abs(plane-.52+.13*(bedding-.5));
 float fissure=smoothstep(.018,.108,fractureR+.064*(flint-.5));
 float bed=smoothstep(.021,.108,abs(flint-.46+.105*(gritA-.5)));

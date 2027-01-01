@@ -174,8 +174,14 @@ export async function makeWorld(canvas,interactive=false) {
     crowd.cull(p,frustum)
     return p
   }
+  let previousView=null
   function frame(time,mode=1,args={}){
     const p=sample(time,mode,args)
+    // First and third person can cut between eyes only a few metres apart.
+    volume.continuous=!!args.continuous&&mode===previousView
+    previousView=mode
+    // Share the existing HDR edge pass for the moving ridge and treetops.
+    if(!args.plaza?.active&&!fx.active)stage.smoothEdges.enabled=!p.landed&&stage.quality>0
     const {pressure,flash}=p.senses
     let eyes=mode===1&&!args.pose?1:0
     if(args.blend){

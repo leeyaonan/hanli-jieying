@@ -1,6 +1,8 @@
+import {lightFields} from './光场.js'
 // 两次抓取只在提供单采样深度纹理的宿主启用。前者含真实地貌，后者含灵体首面。
 // 首面只参与一次着色。云雾积分与宿主稍后的大气通道共用下摆的光学厚度。
 export function depthPair({T,make,common}){
+ const fields=lightFields(T)
  const v='void main(){gl_Position=vec4(2.,2.,2.,1.);}',f='void main(){discard;}'
  for(const [name,order] of [['Solid',26],['Lower',42.5]]){
   const probe=make(new T.PlaneGeometry(.01,.01),v,f,order)
@@ -8,7 +10,7 @@ export function depthPair({T,make,common}){
   probe.material.colorWrite=false
   const flag=common['uHas'+name]={value:0},slot=common['u'+name]={value:null}
   const temps=new Map()
-  probe.onBeforeRender=r=>{
+  function capture(r){
    const into=r.getRenderTarget()
    flag.value=0;slot.value=null
    if(!into?.depthTexture||into.samples>0)return
@@ -24,14 +26,18 @@ export function depthPair({T,make,common}){
    r.setRenderTarget(into)
    flag.value=1;slot.value=t.depthTexture
   }
+  probe.onBeforeRender=(renderer,scene,camera)=>{
+   capture(renderer)
+   fields.draw(name,renderer,scene,camera)
+  }
   probe.material.addEventListener('dispose',()=>{for(const t of temps.values())t.dispose();temps.clear()})
  }
+ return fields.attach
 }
 export const softDepth=`
 uniform float uHasSolid,uHasLower;
 uniform highp sampler2D uSolid,uLower;
-float readVeil(vec3 D,float z,bool writing){
- ivec2 pixel=ivec2(gl_FragCoord.xy);
+float readVeil(vec3 D,float z,bool writing,ivec2 pixel){
  float current=texelFetch(uLower,pixel,0).r;
  float solid=texelFetch(uSolid,pixel,0).r;
  if(current>=solid){

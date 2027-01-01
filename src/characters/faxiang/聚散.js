@@ -28,14 +28,17 @@ void main(){
  project=vec2(-projectionMatrix[2][2],projectionMatrix[3][2]/scale);
  gl_Position=projectionMatrix*v;
 }`
-const billow=sky+`
+const header=sky+`
 uniform float uHasSolid;
 uniform highp sampler2D uSolid;
 varying vec3 B;
 varying float invZ;
 varying vec2 project;
+`
+const field=header+`
+uniform vec2 uStride;
 float sheer(float x,float w){
- float s=.37*fwidth(x);
+ float s=.37*(abs(dFdx(x))/uStride.x+abs(dFdy(x))/uStride.y);
  return bell(x,w+s)*w/(w+s);
 }
 vec4 volume(vec3 p,float age,float distance,float offset){
@@ -209,6 +212,23 @@ void main(){
  float amethyst=smoothstep(.521,.729,.57*lace+.437*roll+.29*ray2-.081*ray3);
  primary=mix(primary,vec3(.495,.187,1.27),amethyst*.667);
  primary=mix(primary,vec3(.016,1.008,.979),smoothstep(.517,.764,ray1-.221*spin.x)*.847);
+ // 汇聚与化光分别从谷底和袖后起势，留出上方的金色云隙。
+ vec3 columnDir=normalize(M+.087*V);
+ float upwind=smoothstep(.16,.936,columnDir.y+.23*(spoke-.52));
+ float hotshaft=bell(M.x+.18*M.z,.246+.319*abs(M.y))*smoothstep(.04,.336,M.y);
+ vec3 solar=vec3(1.52,.861,.27)*(.077+.97*sq(lace)+.73*sq(ray1)+.63*beads);
+ vec3 cool=mix(primary,vec3(.028,.529,.749),.23);
+ // 汇聚时没有爆发和逸流，后面的光谱、破体与散印层权重均为零。
+ if(appear>0.){
+  draw*=.29+.49*upwind+.13*sq(spoke);
+  draw+=cool*life*pow(sat(splitray),2.)*.29;
+  draw+=solar*(.13+.31*hotshaft)*upwind*gate;
+  draw*=.83+.311*beamWave;
+  vec3 col=draw*appear*(.49+.26*(1.-born));
+  col*=mix(vec3(.49,1.09,.863),vec3(1.04,1.,1.05),smoothstep(.18,.61,dye));
+  gl_FragColor=vec4(col*fade*frustum*over*uSpirit*uField,1.);
+  return;
+ }
  vec3 filament=mix(vec3(.058,.953,.793),vec3(.377,.618,1.332),.37+.58*spoke);
  filament=mix(filament,vec3(.926,.487,1.221),.83*amethyst);
  filament=mix(filament,vec3(.746,1.41,.183),smoothstep(.453,.702,dye+.214*(ray3-.5)));
@@ -331,16 +351,6 @@ void main(){
  misty+=hue*(.009+.69*filaments+.148*split+.052*shafts)*(.14+.611*shoot+.172*channel)*gate*ending;
  misty*=.39+.66*channel+.18*sq(sat(.38+hair));
  wake*=vec3(.78,.877,.97);
- // 汇聚与化光分别从谷底和袖后起势，留出上方的金色云隙。
- vec3 columnDir=normalize(M+.087*V);
- float upwind=smoothstep(.16,.936,columnDir.y+.23*(spoke-.52));
- float hotshaft=bell(M.x+.18*M.z,.246+.319*abs(M.y))*smoothstep(.04,.336,M.y);
- vec3 solar=vec3(1.52,.861,.27)*(.077+.97*sq(lace)+.73*sq(ray1)+.63*beads);
- vec3 cool=mix(primary,vec3(.028,.529,.749),.23);
- draw*=.29+.49*upwind+.13*sq(spoke);
- draw+=cool*life*pow(sat(splitray),2.)*.29;
- draw+=solar*(.13+.31*hotshaft)*upwind*gate;
- draw*=.83+.311*beamWave;
  misty*=.52;
  misty+=mix(cool,filament,.19)*(.01+.171*sq(splitray)+.159*beads+.117*ribbon)*gate*(.03+.97*top);
  misty+=solar*(.067+.27*hotshaft+.113*upwind)*gate*upwind;
@@ -364,7 +374,7 @@ void main(){
  misty+=vec3(.021,.69,.57)*(.017+.21*fragment)*bell(M.y-.041,.188)*gate;
  wake*=.641;
  wake+=mix(sea,vec3(.89,.916,.49),smoothstep(.61,.741,spoke))*life*(.219*pow(irisPower,1.27)+.117*pow(fingers,3.))*(.29+.43*sq(beamWave));
- vec3 col=draw*appear*(.49+.26*(1.-born))+burst*blast+misty*part+wake*after;
+ vec3 col=burst*blast+misty*part+wake*after;
  // 随展臂扩散的青焰。更深处保留紫蓝，只有先破出的气脉透出金辉。
  float incandescence=range(uNow,18.143,18.822,22.96,23.6);
  float openingRay=incandescence*sat(.18+.81*blast)*(.56+.15*sq(weave));
@@ -380,20 +390,6 @@ void main(){
  releaseCol+=yellow*(.137+.317*irisPower+.073*trace1)*bloom1*(.423+.723*crown);
  col=mix(col,releaseCol,openingRay);
  col*=mix(vec3(.49,1.09,.863),vec3(1.04,1.,1.05),smoothstep(.18,.61,dye));
- // 大涡的遮挡深度取在胚心后侧。原先偏向镜头会剖开近山，树梢会悬空。
- float depth=.216+.23*smoothstep(.05,.84,r)+.112*part;
- float anchor=axis+depth-.267*after;
- float z=max(.0001,anchor*invZ/len);
- if(uHasSolid>.5){
-  // 只借当前帧不透明物体的深度，按雾团在遮挡物之前的可见光程作积分近似。
-  float raw=texelFetch(uSolid,ivec2(gl_FragCoord.xy),0).r;
-  float depthRay=project.y/min(-1.e-8,(2.*raw-1.)-project.x)*len/invZ;
-  float sigma=.349+.274*after+.203*part+.212*appear;
-  float clip=smoothstep(-1.11,1.13,(depthRay-anchor)/sigma);
-  col*=clip;
-  z=max(.001,min(anchor,depthRay*.999)*invZ/len);
- }
- gl_FragDepth=.5+.5*(project.x+project.y/z);
  // 迎面的闪光保留光脉间的缝隙，主观镜头里让出两眼和手印。
  float azureWave=range(uNow,17.84,18.61,22.67,23.58);
  float waking=range(uNow,42.59,44.07,47.83,48.87);
@@ -415,6 +411,34 @@ void main(){
  col*=mix(vec3(1.),paintRibbon,raking*curtain);
  col*=mix(vec3(1.),vec3(.77,.981,1.19),raking*(1.-smoothstep(.21,.93,apex)));
  gl_FragColor=vec4(col*fade*frustum*over*uSpirit*uField,1.);
+}`
+const billow=header+`
+uniform highp sampler2D uRadiance;
+uniform vec2 uView;
+void main(){
+ vec3 Z=uViewer-uHeart;
+ vec3 ray=B-Z;
+ float len=length(ray);
+ vec3 V=ray/len;
+ float axis=dot(-V,Z);
+ float r=length(Z+V*axis);
+ float appear=uCycle.x,part=uCycle.z,after=uCycle.w;
+ vec3 col=texture(uRadiance,gl_FragCoord.xy/uView).rgb;
+ // 大涡的遮挡深度取在胚心后侧。原先偏向镜头会剖开近山，树梢会悬空。
+ float depth=.216+.23*smoothstep(.05,.84,r)+.112*part;
+ float anchor=axis+depth-.267*after;
+ float z=max(.0001,anchor*invZ/len);
+ if(uHasSolid>.5){
+  // 只借当前帧不透明物体的深度，按雾团在遮挡物之前的可见光程作积分近似。
+  float raw=texelFetch(uSolid,ivec2(gl_FragCoord.xy),0).r;
+  float depthRay=project.y/min(-1.e-8,(2.*raw-1.)-project.x)*len/invZ;
+  float sigma=.349+.274*after+.203*part+.212*appear;
+  float clip=smoothstep(-1.11,1.13,(depthRay-anchor)/sigma);
+  col*=clip;
+  z=max(.001,min(anchor,depthRay*.999)*invZ/len);
+ }
+ gl_FragDepth=.5+.5*(project.x+project.y/z);
+ gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`
@@ -441,9 +465,12 @@ void main(){
  float loose=smoothstep(43.1,46.86,uNow);
  float end=smoothstep(46.11,49.31,uNow);
  float burst=smoothstep(17.52,19.3,uNow)*(1.-smoothstep(22.89,24.11,uNow));
- vec3 O=unpackPos(source4(id,1));
- float shedAt=rising?shed(O,O):18.1;
- stem=peg(id,min(uNow,shedAt),N);
+ float shedAt=18.1;
+ if(rising){
+  vec3 O=unpackPos(source4(id,1));
+  shedAt=shed(O,O);
+  stem=peg(id,min(uNow,shedAt),N);
+ }
  float exit=smoothstep(shedAt-.57,shedAt+.93,uNow);
  float age=max(.0,uNow-shedAt);
  float spread=(uNow-42.-delay)*.64;
@@ -565,6 +592,7 @@ varying vec3 P;
 varying float lineKind;
 void main(){
  float u=slice.x,v=slice.y;
+ if(beam.a<=0.||abs(v)>=.994||u>=.998)discard;
  float a=flow(P*.79+vec3(.086,-.127,.149)*uT);
  float b=flow(P*2.87+vec3(.03,.036,.052)*uT);
  float x=v+.737*(a-.5)+.18*(b-.5);
@@ -605,7 +633,7 @@ function arcs(T,random){
  g.setAttribute('row1',new T.Float32BufferAttribute(row1,4))
  return g
 }
-export function release({T,common,make,random}){
+export function release({T,lightField,common,make,random}){
  const heart=new T.Vector3()
  common.uHeart={value:heart};common.uCycle={value:new T.Vector4()}
  const fibers=make(arcs(T,random),streamV,streamF,33)
@@ -613,6 +641,8 @@ export function release({T,common,make,random}){
  fibers.onBeforeRender=r=>{common.uH.value=r.getRenderTarget()?.height||r.domElement.height}
  const shell=make(new T.SphereGeometry(2.72,39,28),boundary,billow,27)
  shell.material.side=T.BackSide
+ // 散印时导演镜头的近身涡纹最密，单独按原像素计算。
+ lightField(shell,field,u=>!u.uTerrace.value&&u.uCycle.value.y>0?1:2)
  shell.name='汇聚、散印、出体 · 涡场'
  const clamp=x=>Math.min(1,Math.max(0,x))
  const s=(t,a,b)=>{const r=clamp((t-a)/(b-a));return r*r*(3-2*r)}

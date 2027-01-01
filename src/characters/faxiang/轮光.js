@@ -7,16 +7,6 @@ varying vec3 vRay;
 vec3 prism(float x){
   return vec3(bell(x-.007,.0067),bell(x,.0058),bell(x+.009,.0066));
 }
-float field(vec3 p,vec3 offset){
-  vec3 curl=texture(uNoise,p*.53+offset*.8).agb-.5;
-  float r=cloud(p+curl*.147+offset);
-  float a=cloud(p*1.976+vec3(-.3,.1,.5)+curl*.356+offset*.61);
-  return .72*r+.28*a;
-}
-float filaments(vec3 p,vec3 vel){
- vec4 v=texture(uNoise,p+vel);
- return .08+.69*pow(v.x,3.7)+.32*pow(v.y,5.)+.60*pow(v.z,7.)+1.65*pow(v.w,13.);
-}
 const vec3 gold=vec3(1.,.405,.071),ice=vec3(.082,.754,1.),jade=vec3(.064,1.,.67);
 const vec3 sun=vec3(1.,.615,.146),frost=vec3(.48,1.,.89);
 `
@@ -30,6 +20,33 @@ const end=`
 }`
 // 解析高斯径向的线积分，局部用三层沿光路错开的噪流调制。只对光源包围体内部求积。
 const puff=core+`
+#ifdef FX_INTEGRATE
+ uniform vec2 uStride;
+#else
+ uniform highp sampler2D uRadiance;
+ uniform vec2 uView;
+#endif
+vec4 grain(vec3 p){
+ #ifdef FX_INTEGRATE
+  return textureGrad(uNoise,p,dFdx(p)/uStride.x,dFdy(p)/uStride.y);
+ #else
+  return texture(uNoise,p);
+ #endif
+}
+float vapor(vec3 p){
+ vec4 a=grain(p);
+ return .53*a.r+.29*a.g+.13*a.b+.05*a.a;
+}
+float field(vec3 p,vec3 offset){
+  vec3 curl=grain(p*.53+offset*.8).agb-.5;
+  float r=vapor(p+curl*.147+offset);
+  float a=vapor(p*1.976+vec3(-.3,.1,.5)+curl*.356+offset*.61);
+  return .72*r+.28*a;
+}
+float filaments(vec3 p,vec3 vel){
+ vec4 v=grain(p+vel);
+ return .08+.69*pow(v.x,3.7)+.32*pow(v.y,5.)+.60*pow(v.z,7.)+1.65*pow(v.w,13.);
+}
 void main(){
   vec3 E=uViewer-uSource;
   vec3 D=normalize(vRay-E);
@@ -39,12 +56,24 @@ void main(){
   float spread=.99+.035*w+.39*s+.16*uWell;
   float r=length(M)/spread;
   if(r>1.74)discard;
+  // 轮心的角向细束密集，仍逐像素求值。外圈仅共享雾中弦积分，轮弧和放射独立绘制。
+  float coreRadius=.124+.36*smoothstep(.07,.81,w);
+  #ifdef FX_INTEGRATE
+   if(r<coreRadius-max(.02,2.*fwidth(r)))discard;
+  #else
+   if(r>coreRadius){
+    gl_FragColor=texture(uRadiance,gl_FragCoord.xy/uView);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+   }
+  #endif
   vec3 choose=normalize(M+vec3(.00001,0.,.00001));
   vec3 drift=uT*vec3(-.011,-.029,.026);
   float height=length(uViewer-uFocus);
   float over=.57+.43*smoothstep(.053,.204,height);
   float align=smoothstep(-.02,.2,axis);
-  vec3 warp=texture(uNoise,M*1.38+drift*.62).rgb-.5;
+  vec3 warp=grain(M*1.38+drift*.62).rgb-.5;
   float a=field(1.09*(M+.099*D)+warp*.09,drift);
   float c=field(1.7*(M-.091*D)+warp*.167,drift*1.37);
   float g=field(3.4*(M+.011*D)+warp*.16,drift*.92);
@@ -159,7 +188,7 @@ void main(){
   // 借由角度相干的窄窗，将厚云间的几束直射与近核的暖漫射分开。
   vec3 span=normalize(M+.0005*D);
   vec3 turn=span*vec3(1.16,.997,1.044);
-  vec4 s1=texture(uNoise,.414*turn+.111*wind+.038*M);
+  vec4 s1=grain(.414*turn+.111*wind+.038*M);
   vec4 s2=textureLod(uNoise,.91*turn+.136*seed+.043*M,0.);
   vec4 s3=textureLod(uNoise,2.25*turn+.103*wind+.061*M,0.);
   float fan=smoothstep(.207,.81,.79*s1.x+.375*s1.y+.14*s1.z);
@@ -424,10 +453,11 @@ void main(){
  float mask=smoothstep(.0,.419,x)*(1.-smoothstep(.73,.97,x));
  gl_FragColor=vec4(tone*weight*(1.46*exp(-3.74*y*y))*mask,1.);
 }`.slice(0,-1)+end
-export function coronas({T,common,random,make}){
+export function coronas({T,lightField,common,random,make}){
  const rnd=random(19261),n=175
  const sphere=make(new T.SphereGeometry(1.83,40,26),v,puff,28)
  sphere.material.side=T.BackSide;sphere.name='轮光 · 雾中弦积分'
+ lightField(sphere,'#define FX_INTEGRATE\n'+puff,2)
  const lens=make(new T.SphereGeometry(1.38,48,30),v,glass,46.3)
  lens.name='内折色散 · 临台';lens.material.side=T.BackSide;lens.material.depthTest=false
  const rim=make(new T.PlaneGeometry(1.16,1.16),v,halo,29)

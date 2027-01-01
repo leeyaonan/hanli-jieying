@@ -1,3 +1,4 @@
+import {opticalPath} from './光场.js'
 // 以骨盆以下为中心的有限灵气。沿观察射线取样，只积分到实景或法相首面。
 // 同一场有内核、迎风弧与拖向身后的大涡，转到侧后方能看见距离。
 import {mist} from './灵体.js'
@@ -23,10 +24,10 @@ void main(){
  if(uHasSolid<.5||uHasLower<.5)discard;
  vec3 V=B-(uViewer-uBase);
  float L=length(V);
- gl_FragDepth=readVeil(V/L,depth/L,true);
+ gl_FragDepth=readVeil(V/L,depth/L,true,ivec2(gl_FragCoord.xy));
  gl_FragColor=vec4(0.);
 }`
-const f=io+softDepth+`
+const f=io+softDepth+opticalPath+`
 const vec3 cyan=vec3(.003,.962,.62);
 const vec3 blue=vec3(.006,.354,.846);
 const vec3 mistBlue=vec3(.14,.89,.97);
@@ -82,6 +83,18 @@ vec4 air(vec3 p,vec3 drift){
  col+=vec3(.71,1.,.84)*dust*sheet*1.35*uDust;
  return vec4(col,bank*dens+sheet*.51);
 }
+vec4 integrate(vec3 eye,vec3 D,vec3 scale,float lo,float stepLen){
+ vec3 drift=vec3(.029,-.118,.074)*uT;
+ vec4 sum=vec4(0.);
+ for(int i=0;i<11;i++){
+  vec3 p=eye+D*(lo+(float(i)+.5)*stepLen);
+  float fade=1.-smoothstep(.573,.976,dot(p*scale,p*scale));
+  if(fade<.008)continue;
+  vec4 gas=air(p,drift);
+  sum+=gas*(stepLen*fade*exp(-1.82*sum.a));
+ }
+ return sum;
+}
 void main(){
  vec3 eye=uViewer-uBase;
  vec3 V=B-eye;
@@ -97,21 +110,17 @@ void main(){
  if(hi<=lo)discard;
  float z=depth/L;
  if(uHasLower>.5&&uHasSolid>.5){
-  float val=readVeil(D,z,false);
+  float val=readVeil(D,z,false,surfacePixel());
   float mid=project.y/min(-1.e-9,(2.*val-1.)-project.x)/z;
   hi=min(hi,mid);
   if(hi<=lo)discard;
  }
- vec3 drift=vec3(.029,-.118,.074)*uT;
- vec4 sum=vec4(0.);
  float stepLen=(hi-lo)/11.;
- for(int i=0;i<11;i++){
-  vec3 p=eye+D*(lo+(float(i)+.5)*stepLen);
-  float fade=1.-smoothstep(.573,.976,dot(p*scale,p*scale));
-  if(fade<.008)continue;
-  vec4 gas=air(p,drift);
-  sum+=gas*(stepLen*fade*exp(-1.82*sum.a));
- }
+#ifdef FX_INTEGRATE
+ gl_FragColor=integrate(eye,D,scale,lo,stepLen);
+ pathLength=hi-lo;
+#else
+ vec4 sum=samePath(hi-lo) ? texture(uRadiance,gl_FragCoord.xy/uView) : integrate(eye,D,scale,lo,stepLen);
  float show=smoothstep(-.16,.61,uBirth)*(1.-smoothstep(.073,.974,uBreak));
  float att=(.742-.409*uWarm+.26*uWell-.204*uEcho+.16*uShock)*show*uSpirit*uField;
  float near=mix(.281,.93,smoothstep(.149,.716,length(eye)));
@@ -128,13 +137,15 @@ void main(){
  gl_FragColor=vec4(col,alpha);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
+#endif
 }`
-export function roots({T,make,common}){
+export function roots({T,lightField,make,common}){
  const center=new T.Vector3()
  common.uBase={value:center}
  const shell=make(new T.SphereGeometry(1.035,39,26),v,f,43)
  shell.name='云根 · 腰下回流'
  Object.assign(shell.material,{side:T.BackSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor})
+ lightField(shell,'#define FX_INTEGRATE\n'+f,u=>u.uTerrace.value?3:2,true)
  const veil=make(new T.SphereGeometry(1.043,31,24),v,restore,42.75)
  veil.name='薄纱 · 宿主大气透层'
  Object.assign(veil.material,{side:T.BackSide,colorWrite:false,depthWrite:true,depthTest:true,depthFunc:T.AlwaysDepth,blending:T.NoBlending})

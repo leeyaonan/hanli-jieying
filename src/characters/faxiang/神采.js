@@ -182,7 +182,9 @@ export const spiritFace=`
    float edgeBack=sat(.32+.56*dot(nh,lh)+.26*side);
    float rim=pow(side,2.27)*(.39+.64*edgeBack);
    float edgeAngle=sat(.22+.41*sideFace+.62*contour+.68*sideJaw+.48*jawPlane+.34*malar);
-   float tint=sat(.14+.29*veil+.28*sideFace+.59*blueFlash+.19*angleTurn+.33*uWarm);
+   // 眼光只照亮眶缘。穿过额头、两颊和颈部的光仍取自玉色内层。
+   float jadeLight=max(blueFlash,.86*uShock);
+   float tint=sat(.14+.29*veil+.28*sideFace+.09*angleTurn+.13*uWarm)*(1.-.61*jadeLight);
    vec3 cyan=mix(vec3(.012,.693,.385),vec3(.009,.635,.617),tint);
    vec3 silver=mix(vec3(.319,1.091,.794),vec3(.319,1.06,1.23),tint);
    vec3 shadow=mix(vec3(.0028,.023,.023),vec3(.0042,.036,.047),tint);
@@ -266,7 +268,11 @@ export const spiritFace=`
    float pickup=(.19+.61*diffuseSpark+.34*trench+.21*veil)*(.29+.81*ti)*uDust;
    col+=silver*(1.27*crystal+.91*pearl+1.61*moteH+.48*grains)*pickup*(.36+haze);
    col+=mix(ice,emerald,.46)*(.021+.048*trench+.032*vein)*diffuseSpark*(.35+.53*veil);
-   col+=mix(eyeHue,cyan,.73)*blueFlash*(.041+.026*trench+.076*canthus+.06*malar+.077*jawPlane);
+   // 冰蓝反光收在外眦，颧面与下颌随原来的闪光节奏透出浅翠。
+   vec3 transmitted=mix(emerald,silver,.36+.42*veil);
+   float jadeBounce=.044*(1.-.74*forehead-.59*noseShadow)+.026*trench
+                   +.058*malar+.021*lowerCheek+.074*jawPlane+.023*chin;
+   col+=blueFlash*(transmitted*jadeBounce+.076*canthus*eyeHue);
    col+=silver*(.73*crystal+.37*moteH+.24*pearl)*(.42*seam+.51*wing+.43*sideJaw+.3*bridgeEdge+.43*lipEdge+.43*jawLine)*uDust;
    // 近镜下看见贴肤星屑的明暗变化，台前距离只留下少数可分辨的星点。
    float accents=sat(.63*tut+.47*stillness+.66*lockOn+.23*angleTurn+.26*uWarm+.17*closed);

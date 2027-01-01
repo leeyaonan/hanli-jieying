@@ -54,13 +54,13 @@ export function atmosphere({T,root,common,meshes,random,trail,config}){
   const mat=new T.ShaderMaterial({uniforms:common,transparent:true,side:T.DoubleSide,forceSinglePass:true,depthTest:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:v,fragmentShader:f})
   const m=pts?new T.Points(geo,mat):new T.Mesh(geo,mat);m.renderOrder=order;m.frustumCulled=false;group.add(m);return m
  }
- depthPair({T,make,common})
- const rush=rollingCloud({T,common,make})
+ const lightField=depthPair({T,make,common})
+ const rush=rollingCloud({T,lightField,common,make})
  const eyeFlow=afterglow({T,common,make})
- const burst=release({T,common,make,random})
+ const burst=release({T,lightField,common,make,random})
  const robe=backSilk({T,common,make})
- const sunset=cloudlight({T,make})
- const light=coronas({T,random,common,make})
+ const sunset=cloudlight({T,lightField,make})
+ const light=coronas({T,lightField,random,common,make})
  const cast=flung({T,make,common,random})
  const geo=new T.BufferGeometry(),pos=[],seed=[],rnd=random(19148)
  for(let i=0;i<3032;i++){
@@ -78,7 +78,7 @@ export function atmosphere({T,root,common,meshes,random,trail,config}){
  const palm=tide({T,make,common,trail,config,random})
  const locks=crown({T,common,make,random})
  const long=brushed({T,make,meshes,common,random})
- const lower=roots({T,make,common})
+ const lower=roots({T,lightField,make,common})
  const dust=make(geo,dustV,dustF,44,true)
  dust.onBeforeRender=(renderer)=>{common.uH.value=renderer.getRenderTarget()?.height||renderer.domElement.height}
  return {

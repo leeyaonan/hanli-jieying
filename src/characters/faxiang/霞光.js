@@ -11,11 +11,14 @@ void main(){
  depthAB=vec2(-projectionMatrix[2][2],projectionMatrix[3][2]/k);
  gl_Position=projectionMatrix*view;
 }`
-const sky=mist+`
+const header=mist+`
 uniform float uLamp,uWell,uHasSolid;
 uniform vec3 uFocus;
 uniform highp sampler2D uSolid;
 varying vec3 vRay;varying vec2 depthAB;varying float vz;
+`
+const field=header+`
+uniform vec2 uStride;
 float fold(vec3 x){
  vec4 n=textureLod(uNoise,x,0.);
  return dot(n,vec4(.481,.302,.16,.057));
@@ -92,7 +95,8 @@ void main(){
  float topGlow=smoothstep(.6,1.68,length(eye))*farAngle;
  float track=smoothstep(7.6,10.65,uNow)*(1.-smoothstep(13.69,15.21,uNow));
  float godLight=sat(.62*track+.153*topGlow+.043*side);
- vec4 flicker=texture(uNoise,u*vec3(.66,.036,.63)+wind*.12);
+ vec3 rayUV=u*vec3(.66,.036,.63)+wind*.12;
+ vec4 flicker=textureGrad(uNoise,rayUV,dFdx(rayUV)/uStride.x,dFdy(rayUV)/uStride.y);
  float lightCast=sq(.414+.31*flicker.r+.47*flicker.g+.099*flicker.b);
  vec3 skylight=vec3(1.,.654,.256)*mix(.29,1.713,sq(g));
  col+=skylight*(.476*shaft*lightCast*(.043+.79*horizon)+.411*cleft*sq(lead)+.113*lining+.078*overcast)*godLight;
@@ -198,7 +202,22 @@ void main(){
  col*=mix(vec3(1.),vec3(.883,.776,.847),sweep);
  col*=1.-.27*sat(call0+close0)-.34*opening*(1.-radial0);
  col+=vec3(1.,.617,.18)*(.13+.41*sq(veil0))*bell(y-.104,.084)*bell(radial,.14)*opening;
- float z0=a+travel;
+ gl_FragColor=vec4(col*uSpirit*vec3(1.,.891,.78),alpha*h*uField);
+}`
+// 山体、树梢等遮挡在原像素位置取值，不进入层云插值。
+const sky=header+`
+uniform highp sampler2D uRadiance;
+uniform vec2 uView;
+void main(){
+ vec3 eye=uViewer-uSource;
+ vec3 path=vRay-eye;
+ float len=length(path);
+ vec3 D=path/len;
+ float a=dot(-eye,D);
+ float r=length(eye+a*D);
+ vec4 light=texture(uRadiance,gl_FragCoord.xy/uView);
+ float alpha=light.a;
+ float z0=a+clamp(.34+.39*r,.25,.93);
  float z=max(.001,z0*vz/len);
  if(uHasSolid>.5){
   float raw=texelFetch(uSolid,ivec2(gl_FragCoord.xy),0).r;
@@ -207,15 +226,17 @@ void main(){
   z=max(.001,min(z0,.999*cut)*vz/len);
  }
  gl_FragDepth=.5+.5*(depthAB.x+depthAB.y/z);
- gl_FragColor=vec4(col*uSpirit*vec3(1.,.891,.78),clamp(alpha*h*uField,0.,.96));
+ gl_FragColor=vec4(light.rgb,clamp(alpha,0.,.96));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`
-export function cloudlight({T,make}){
+export function cloudlight({T,lightField,make}){
  const dome=make(new T.SphereGeometry(3.0,44,27),entry,sky,26.6)
  dome.name='光后层云 · 透日'
  dome.material.side=T.BackSide
  dome.material.blending=T.NormalBlending
+ // 导演远景里细小的云纹会直接落在像素上，保留逐像素取样。
+ lightField(dome,field,u=>u.uTerrace.value?2:1)
  return function(a,opts,{source},t){
   dome.position.copy(source)
   dome.visible=opts.atmosphere&&t>2.2&&t<48.13

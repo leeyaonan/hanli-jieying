@@ -824,7 +824,7 @@ void main(){
    if(hand){
     float shade0=.37+.58*form+.17*br;
     vec3 skin0=mix(vec3(.001,.027,.031),vec3(.007,.159,.088),fold)*shade0;
-    skin0+=mix(vec3(.021,.619,.464),vec3(.041,.43,.71),wave+.14*side0)*(.063+.11*silk0+.29*ri+.27*flash)*(.28+.81*rise);
+    skin0+=mix(vec3(.021,.619,.464),vec3(.041,.43,.71),.21*wave+.14*side0)*(.063+.11*silk0+.29*ri+.27*flash)*(.28+.81*rise);
     skin0+=vec3(.082,.656,.397)*.047*form*arc;
     col=mix(col,skin0,.561+.19*nearPalm);
     col+=mix(vec3(.133,1.,.734),vec3(1.17,.771,.263),smoothstep(.49,.78,rise))*(powder*.817+grains*.64)*(.22+flash+.44*arc+.36*nearPalm);
@@ -882,8 +882,13 @@ void main(){
    a*=1.-sat(.44*veilPower+.23*shift+.25*uShock)*silkScale*sat(.77+.57*opt);
    col+=vec3(.24,1.3,.933)*silkScale*(.35*materialize+.64*breaking+.49*shift)*(.19*vein+.19*silk+.21*fres+.24*edge+.91*grains);
   }
-  // 浪头沿袖腹透出，在面部和心口留下冷色剪影。
+  // 外浪透过衣袖，内襟和手臂仍有玉色。保留衣缘冷光、金饰和蓝玉鳞片。
   float tide=smoothstep(18.192,18.711,uNow)*(1.-smoothstep(22.97,23.52,uNow));
+  if(hand||(part>=66&&part<=69)||part==1||part==33||part==34||part==41||part==76||part==77){
+   float jade=max(blueFlash,tide)*(1.-metal)*(1.-fres);
+   col+=vec3(.014,.97,.61)*jade*(.019+.037*br+.026*silk);
+   col.b*=1.-.16*jade;
+  }
   a=mix(a,(face||hair||eye||lip?.72:.61)*sat(.42+1.46*a),.41*tide);
   col*=1.-tide*.13;
   // 回收灵气时，袖与面各走一路。五官沿原法线透光，衣褶和发梢才承接撕开的亮纹。
@@ -987,7 +992,10 @@ void main(){
     float retreat=bell(O.y-(.826+.161*drain+.024*(ebb-.5)),.046);
     float crumble=bell(live-.173,.116);
     vec3 cold=mix(vec3(.057,.961,.684),vec3(.051,.789,1.21),sat(.14+.58*ebb+.2*form));
-    vec3 intact=litBeforeReturn*mix(vec3(1.),vec3(.663,.942,1.19),wake);
+    // 化光先照到轮廓，脸心保留翡翠底色，等轮廓开始消散再汇回蓝色灵气。
+    float jadeCore=part==0&&!eye&&!lip?(1.-.62*bevel)*(1.-drain):0.;
+    vec3 returnTint=mix(vec3(.663,.942,1.19),vec3(.81,1.044,.856),jadeCore);
+    vec3 intact=litBeforeReturn*mix(vec3(1.),returnTint,wake);
     intact+=cold*wake*(.015+.032*ti+.019*surge0+.082*grains)*(.21+bevel);
     intact+=mix(cold,vec3(.67,1.13,1.23),.39)*wake*(.331*stars+.211*grains+.12*ri+.042*spec)*(.17+.84*bevel+.39*lip0+.22*retreat);
     intact+=cold*(.122+.2*bevel+.075*ti+.26*stars+.16*grains)*(drain*(.21+.53*retreat)+.63*crumble);

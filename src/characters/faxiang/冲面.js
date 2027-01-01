@@ -1,3 +1,4 @@
+import {opticalPath} from './光场.js'
 import {mist} from './灵体.js'
 // 同一阵旋风里先掠过头肩的近浪和随后向山谷推移的宽浪。半径、位置均为人物局部米。
 // 由首面深度截断光程。相机在气团里时从眼前开始，在背面时先看到后颈的气。
@@ -18,30 +19,13 @@ void main(){
  gl_Position=projectionMatrix*p;
 }
 `
-const fragment=field+`
+const fragment=field+opticalPath+`
 uniform float uHasLower;
 uniform highp sampler2D uLower;
 float fb(vec4 x){return dot(x,vec4(.49,.35,.112,.048));}
-void main(){
- vec3 org=uViewer-uBore, ray=B-org;
- float len=length(ray);
- vec3 V=ray/len;
- float zoom=depth/len;
- float until=5.9;
- if(uHasLower>.5){
-  float raw=texelFetch(uLower,ivec2(gl_FragCoord.xy),0).r;
-  until=project.y/min(-1.e-8,2.*raw-1.-project.x)/zoom;
- }
+vec4 integrate(vec3 E,vec3 D,float start,float stop){
  float lift=uSurge.x,expand=uSurge.y,crest=uSurge.z;
  float phase=uT-17.89,span=uSurge.w;
- vec3 invAxis=vec3(.748,.984,1.22);
- vec3 E=org*invAxis,D=V*invAxis;
- float proj=dot(E,D),l2=dot(D,D);
- float delta=proj*proj-l2*(dot(E,E)-span*span);
- if(delta<=0.)discard;
- float h=sqrt(delta);
- float start=max(.005,(-proj-h)/l2),stop=min(until,(-proj+h)/l2);
- if(stop<=start+.0002)discard;
  float stepLen=(stop-start)/14.;
  vec3 energy=vec3(0.);
  float remain=1.;
@@ -87,22 +71,50 @@ void main(){
   energy+=source*scatter*remain;
   remain*=1.-scatter;
  }
- float alpha=(1.-remain)*uField*mix(1.,.57,uTerrace);
+ return vec4(energy,1.-remain);
+}
+void main(){
+ vec3 org=uViewer-uBore, ray=B-org;
+ float len=length(ray);
+ vec3 V=ray/len;
+ float zoom=depth/len;
+ float until=5.9;
+ if(uHasLower>.5){
+  float raw=texelFetch(uLower,surfacePixel(),0).r;
+  until=project.y/min(-1.e-8,2.*raw-1.-project.x)/zoom;
+ }
+ float span=uSurge.w;
+ vec3 invAxis=vec3(.748,.984,1.22);
+ vec3 E=org*invAxis,D=V*invAxis;
+ float proj=dot(E,D),l2=dot(D,D);
+ float delta=proj*proj-l2*(dot(E,E)-span*span);
+ if(delta<=0.)discard;
+ float h=sqrt(delta);
+ float start=max(.005,(-proj-h)/l2),stop=min(until,(-proj+h)/l2);
+ if(stop<=start+.0002)discard;
+#ifdef FX_INTEGRATE
+ gl_FragColor=integrate(E,D,start,stop);
+ pathLength=stop-start;
+#else
+ vec4 wave=samePath(stop-start) ? texture(uRadiance,gl_FragCoord.xy/uView) : integrate(E,D,start,stop);
+ float alpha=wave.a*uField*mix(1.,.57,uTerrace);
  if(alpha<.0005)discard;
  float z=(start+.00003)*zoom;
  gl_FragDepth=.5+.5*(project.x+project.y/max(.00001,z));
- gl_FragColor=vec4(energy/max(.001,1.-remain)*uSpirit,alpha);
+ gl_FragColor=vec4(wave.rgb/max(.001,wave.a)*uSpirit,alpha);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
+#endif
 }
 `
-export function rollingCloud({T,common,make}){
+export function rollingCloud({T,lightField,common,make}){
  const center=new T.Vector3(),surge=new T.Vector4()
  common.uBore={value:center};common.uSurge={value:surge}
  const g=make(new T.SphereGeometry(1.19,32,20),vertex,fragment,48)
  g.name='散印 · 掠面与回卷'
  g.material.side=T.BackSide
  g.material.blending=T.NormalBlending
+ lightField(g,'#define FX_INTEGRATE\n'+fragment,2,true)
  const S=(f,a,b)=>{const x=Math.max(0,Math.min(1,(f-a)/(b-a)));return x*x*(3-2*x)}
  return function(a,o,{focus,skull},t){
   const f=18487+25*t

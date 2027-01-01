@@ -44,7 +44,7 @@ function content({doc,bin}, i) {
 
 await MeshoptDecoder.ready
 assert.equal(assets.length,7)
-const shared = assets.filter(f=>!/^(jade_flask|feng_v005|faxiang|faxiang_v029)-/.test(f))
+const shared = assets.filter(f=>!/^(jade_flask|feng_v005|faxiang|faxiang_v034)-/.test(f))
 assert.equal(shared.length,3)
 assert.deepEqual(hints('index.html').sort(),shared.sort())
 assert.deepEqual(hints('src/sandbox/faxiang.html'),assets.filter(f=>f.startsWith('faxiang-')))
@@ -83,8 +83,8 @@ for (const name of ['jade-contact.png']) {
     'Missing or modified inline texture: '+name)
 }
 for (const [directory,names,extension] of [
-  ['faxiang/v029',['state'],'json'],
-  ['faxiang/v029',['trails'],'bin'],
+  ['faxiang/v034',['state'],'json'],
+  ['faxiang/v034',['trails'],'bin'],
   ['audio/prologue',['encounter','cheer','palm'],'mp3'],
   ['carpet/v001',['silk','zones','params','stitch','weave'],'png']
 ]) {
@@ -97,12 +97,12 @@ for (const [directory,names,extension] of [
   console.log('OK ·',names.length,directory,'files referenced and unchanged')
 }
 let original = 0, delivered = 0, views = 0
-for (const name of ['crowd_m','crowd_w','mu_v004','feng_v005','faxiang','faxiang_v029','jade_flask']) {
+for (const name of ['crowd_m','crowd_w','mu_v004','feng_v005','faxiang','faxiang_v034','jade_flask']) {
   const file = assets.find(f=>f.startsWith(name+'-'))
   assert(file,'Missing production GLB: '+name)
   const raw = readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url))
   const packed = readFileSync(new URL('assets/'+file,root))
-  if(name==='mu_v004')assert(raw.equals(packed),'Unexpected change to prepacked Mu')
+  if(name==='mu_v004'||name==='faxiang_v034')assert(raw.equals(packed),'Unexpected change to prepacked '+name)
   const a = readGlb(raw), b = readGlb(packed)
   assert.equal(a.doc.bufferViews.length,b.doc.bufferViews.length)
   // Only container offsets and extension metadata are allowed to differ.

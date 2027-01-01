@@ -1,3 +1,4 @@
+import {waterline} from './神采.js'
 import * as T from 'three'
 import {surfaceVertex,surfaceFrag,dissolve} from './灵体.js'
 import {atmosphere} from './辉光.js'
@@ -49,9 +50,9 @@ export function state(t,marks){
  return {lamp,echo,well,open,warm,birth,breakup,after,vis,shock,eye,power,rise:-1.075*(1-rise(2.82,10.82,t))+.039*bell(t,5.11,1.37)-.016*bell(t,6.87,1.22)+.029*bell(t,8.01,.81)}
 }
 export function createHanLi({scene,gltf,config,trail,position=[0,0,0],scale=1}={}){
- if(config.release!=='v029'||gltf.animations.length!==2||gltf.parser.json.asset.extras.source!==config.source)throw Error('运行数据与母版不符')
+ if(config.release!=='v034'||gltf.animations.length!==2||gltf.parser.json.asset.extras.source!==config.source)throw Error('运行数据与母版不符')
  const root=new T.Group(),body=gltf.scene,meshes=[],maps=new Set()
- root.name='韩立法相 · v029';root.position.fromArray(position);root.scale.setScalar(scale);root.add(body)
+ root.name='韩立法相 · v034';root.position.fromArray(position);root.scale.setScalar(scale);root.add(body)
  if(scene)scene.add(root)
  const mixer=new T.AnimationMixer(body),clip=gltf.animations.find(c=>c.name==='FX28')
  const terraceClip=gltf.animations.find(c=>c.name==='FX29')
@@ -67,7 +68,7 @@ export function createHanLi({scene,gltf,config,trail,position=[0,0,0],scale=1}={
  const data=new Float32Array(sk.bones.length*8),bones=new T.DataTexture(data,2,sk.bones.length,T.RGBAFormat,T.FloatType)
  bones.needsUpdate=true
  const field=noise(),focus=v3(),source=v3(),viewer=v3(),cold=new T.Color(0x5ff5d9),warm=new T.Color(0xffbd5d)
- const common={uTerrace:U(0),uT:U(0),uOriginal:U(0),uDust:U(1),uField:U(1),uBloom:U(1),uNow:U(0),uGust:U(0),uLamp:U(1),uEcho:U(0),uWell:U(0),uFocus:U(v3()),uSpirit:U(1),uWind:U(1),uWarm:U(0),uAfter:U(0),uBreak:U(0),uBirth:U(0),uOpen:U(0),uPower:U(1),uShock:U(0),uEye:U(0),uNoise:U(field),uViewer:U(viewer),uSource:U(source),uBones:U(bones)}
+ const common={uHeadLocal:U(new T.Matrix4()),uTerrace:U(0),uT:U(0),uOriginal:U(0),uDust:U(1),uField:U(1),uBloom:U(1),uNow:U(0),uGust:U(0),uLamp:U(1),uEcho:U(0),uWell:U(0),uFocus:U(v3()),uSpirit:U(1),uWind:U(1),uWarm:U(0),uAfter:U(0),uBreak:U(0),uBirth:U(0),uOpen:U(0),uPower:U(1),uShock:U(0),uEye:U(0),uNoise:U(field),uViewer:U(viewer),uSource:U(source),uBones:U(bones)}
  const shells=[],base=[]
  for(const mesh of meshes){
   const m=mesh.material,a=mesh.geometry.attributes,{sets,part}=mesh.userData
@@ -82,6 +83,7 @@ export function createHanLi({scene,gltf,config,trail,position=[0,0,0],scale=1}={
     }
     a.skinWeight.needsUpdate=true
   }
+  if(part===0)waterline(mesh.geometry)
   const uniforms={...common,uMap:U(m.map),uRelief:U(m.normalMap),uPart:U(part)}
   function material(depth){
    return new T.ShaderMaterial({name:'FX28 '+(depth?'首面':'灵体'),vertexShader:surfaceVertex,fragmentShader:surfaceFrag,uniforms,
@@ -107,6 +109,8 @@ export function createHanLi({scene,gltf,config,trail,position=[0,0,0],scale=1}={
   if(common.uTerrace.value){
    // 台前的发冠从谷底露出时，额发已凝实。保持衣袖、腕部动作与表演原时钟。
    a.birth=-.87+2.45*rise(2.39,7.86,t)
+   // 逆光先于发簪穿过谷口。早期亮度只影响法相自己的轮、发与放射层。
+   a.lamp+=.278*pulse(t,3.26,5.93,6.49,7.91)
   }
   const index=Math.min(t*25,1347),ind=index|0
   a.gust=track.wind[ind]+(index-ind)*(track.wind[Math.min(ind+1,1347)]-track.wind[ind])
@@ -131,6 +135,7 @@ export function createHanLi({scene,gltf,config,trail,position=[0,0,0],scale=1}={
    data[k+7]=-.5*(tr.x*x+tr.y*y+tr.z*z)
   }
   bones.needsUpdate=true
+  common.uHeadLocal.value.copy(skull).invert()
   focus.set(0,.92,.015).applyMatrix4(skull)
   common.uFocus.value.copy(focus)
   source.set(0,.915,-.078).applyMatrix4(chest)
@@ -145,9 +150,18 @@ export function createHanLi({scene,gltf,config,trail,position=[0,0,0],scale=1}={
   if(common.uTerrace.value){
    source.y-=.035*pulse(t,12.25,14.67,31.,34.)+.013*pulse(t,33.3,35.51,42.15,44.5)
   }
+  // 云中逆光在后脑上方透出，先随弯腰低下，俯首定住时缓慢升起。
+  const arrival=pulse(t,5.38,8.69,11.42,13.92)
+  const quiet=pulse(t,13.52,14.31,17.27,17.94)
+  const bow=common.uTerrace.value
+  source.y+=.002*arrival-.006*quiet+.013*arrival*bow-.028*pulse(t,23.54,24.43,26.62,27.42)
+  source.y-=.007*pulse(t,7.3,9.47,10.23,11.7)
+  source.z+=bow*.027*arrival
+  if(bow)source.y+=.021*pulse(t,42.17,43.34,44.42,45.87)
   body.visible=a.birth>-.44&&a.breakup<1.37
   for(const [k,value] of Object.entries({T:optics,Now:t,Gust:a.gust,Lamp:a.lamp,Well:a.well,Echo:a.echo,Warm:a.warm,Birth:a.birth,Break:a.breakup,After:a.after,Open:a.open,Power:a.power,Shock:a.shock,Eye:a.eye,Original:+opts.original,Dust:+opts.dust,Field:+opts.atmosphere,Bloom:+opts.bloom,Spirit:opts.light,Wind:opts.wind}))common['u'+k].value=value
-  api.color.copy(cold).lerp(warm,a.warm);api.power=opts.original?0:a.power;api.visiblePower=a.vis;api.gold=a.warm;api.breakup=a.breakup;api.wave=a.shock
+  // 交给山谷的化光时间沿用 v029。法相材质与粒子只在自身内部提前剥离。
+  api.color.copy(cold).lerp(warm,a.warm);api.power=opts.original?0:a.power;api.visiblePower=a.vis;api.gold=a.warm;api.breakup=1.39*rise(45.82,48.83,t);api.wave=a.shock
   fx.update(a,opts,{skull,chest,pelvis,focus,source,clock:optics,t})
   focus.y+=a.rise
   return api

@@ -394,6 +394,26 @@ void main(){
   z=max(.001,min(anchor,depthRay*.999)*invZ/len);
  }
  gl_FragDepth=.5+.5*(project.x+project.y/z);
+ // 迎面的闪光保留光脉间的缝隙，主观镜头里让出两眼和手印。
+ float azureWave=range(uNow,17.84,18.61,22.67,23.58);
+ float waking=range(uNow,42.59,44.07,47.83,48.87);
+ float hueWave=sat(.31*arm+.46*weave+.34*spoke+.46*spark0);
+ float silver=smoothstep(.591,.899,hueWave);
+ col*=mix(vec3(1.),mix(vec3(.417,.748,.934),vec3(1.,1.12,.938),silver),azureWave);
+ col*=mix(vec3(1.),mix(vec3(.187,1.13,1.039),vec3(1.063,.874,.579),smoothstep(.38,.63,apex+.11*spoke)),waking);
+ col*=1.-.21*uTerrace*azureWave;
+ float living=range(uNow,42.27,43.79,48.11,49.8);
+ float variation=smoothstep(.224,.758,.49*river0.g+.31*ray1+.213*river1.b+.136*spoke);
+ float tall=bell(radius,.334);
+ vec3 colorFall=mix(vec3(.081,.723,1.21),vec3(.061,1.13,.692),variation);
+ colorFall=mix(colorFall,vec3(1.17,.86,.341),smoothstep(.521,.91,apex+.13*variation)*(.21+.76*sq(variation)));
+ col*=mix(vec3(1.),colorFall*(.64+.52*variation-.133*tall),living);
+ // 发散处保留金顶，两翼按各自的涡流速度分出蓝白和翡翠色。
+ float raking=range(uNow,43.37,45.29,48.93,50.14);
+ float curtain=smoothstep(.027,.689,abs(M.x)+.27*(ray1-.41)-.28*M.y);
+ vec3 paintRibbon=mix(vec3(.074,.877,1.563),vec3(.117,1.34,.773),smoothstep(.284,.77,variation+.27*river0.r-.23*ray1));
+ col*=mix(vec3(1.),paintRibbon,raking*curtain);
+ col*=mix(vec3(1.),vec3(.77,.981,1.19),raking*(1.-smoothstep(.21,.93,apex)));
  gl_FragColor=vec4(col*fade*frustum*over*uSpirit*uField,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -532,7 +552,9 @@ void main(){
  value*=smoothstep(.08,.33,length(uViewer-p))*thickness/rad;
  value*=amp0*opacity*(.76+.26*exit)*viewFade*endFade;
  if(!rising&&incoming)value*=.86*sq(sin(3.1415926*fract((.21+.18*speed)*t+delay)));
- if(rising)value*=1.45*(.32+1.36*pow(delay,1.6))*(.35+.81*smoothstep(-.38,.03,p.y-uHeart.y));
+ if(rising)value*=1.24*(.32+1.36*pow(delay,1.6))*(.35+.81*smoothstep(-.38,.03,p.y-uHeart.y));
+ float scatter0=range(uNow,42.71,44.33,47.93,49.73);
+ color*=mix(vec3(1.),mix(vec3(.124,.881,1.16),vec3(.91,.667,.346),smoothstep(.47,.86,dir.y+.12*speed)),scatter0);
  beam=vec4(color,value*uSpirit*uField);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
 }`
@@ -606,7 +628,7 @@ export function release({T,common,make,random}){
   // 半身靠近观礼台后，避开近镜时遮没双臂的连续白雾，仍保留开眼的两下冲击。
   const field=common.uTerrace.value
   const pass=field?1.-.69*pulse(t,18.94,19.83,23.22,25.16):1.
-  common.uCycle.value.set(show,strike*pass,late*(field?1.22:1),rest)
+  common.uCycle.value.set(show,strike*pass,late*(field?.894:.91),rest)
   const early=1.-s(t,4.,8.6)
   heart.set(0,.724,-.069).applyMatrix4(chest)
   heart.lerp(focus,.2+.72*early+.68*pulse(t,17.706,17.91,18.34,18.91))

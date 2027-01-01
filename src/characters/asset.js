@@ -3,19 +3,19 @@ import {MeshoptDecoder} from 'meshoptimizer/meshopt_decoder.module.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js'
 import {LoadError} from '../scene/loading.js'
-import stateURL from '../../assets/faxiang/v029/state.json?url'
-import trailsURL from '../../assets/faxiang/v029/trails.bin?url'
+import stateURL from '../../assets/faxiang/v034/state.json?url'
+import trailsURL from '../../assets/faxiang/v034/trails.bin?url'
 import jadeURL from '../../assets/models/jade_flask.glb?url'
 
 // The asset directory is the only source of run-time character geometry.
 // The loader caches source files. Instances have independent skeletons and clocks.
-const sources=import.meta.glob('../../assets/models/{crowd_m,crowd_w,faxiang,faxiang_v029,mu_v004}.glb',{eager:true,query:'?url',import:'default'})
+const sources=import.meta.glob('../../assets/models/{crowd_m,crowd_w,faxiang,faxiang_v034,mu_v004}.glb',{eager:true,query:'?url',import:'default'})
 // Only the explicit comparison view reconstructs the original flask in JS.
 const options=new URLSearchParams(location.search)
 export const useJadeFlask=options.get('flask')!=='original'
 export const originalFaxiang=options.get('faxiang')==='original'
 const legacyKey='../../assets/models/faxiang.glb'
-const remakeKey='../../assets/models/faxiang_v029.glb'
+const remakeKey='../../assets/models/faxiang_v034.glb'
 if(useJadeFlask)sources['../../assets/models/jade_flask.glb']=jadeURL
 
 // Decode EXT_meshopt_compression locally. Some hosts expose WebAssembly
@@ -34,7 +34,7 @@ async function modelLoader(){
 const ready=modelLoader()
 
 const pending=new Map()
-const labels={jade_flask:'青玉酒葫芦',mu_v004:'慕沛灵',faxiang:'初版法相',faxiang_v029:'韩立法相',crowd_m:'男弟子',crowd_w:'女弟子'}
+const labels={jade_flask:'青玉酒葫芦',mu_v004:'慕沛灵',faxiang:'初版法相',faxiang_v034:'韩立法相',crowd_m:'男弟子',crowd_w:'女弟子'}
 const glbMagic=0x46546c67
 async function readBytes(url,name,progress,expected){
   // Reuse the preload response. Retry interrupted transfers, not parsing,
@@ -77,10 +77,10 @@ export async function loadModel(url,name,progress){
   }
 }
 // Start the two sidecars alongside the rig, sharing the same retry and
-// loading progress path. The v029 trail layout is 8 * 7532 * (871 + 2).
+// loading progress path. The v034 trails include a separate terrace lookup texture.
 const sidecars=new Map([
-  [stateURL,['法相状态',109353]],
-  [trailsURL,['法相流迹',52603488]],
+  [stateURL,['法相状态',112932]],
+  [trailsURL,['法相流迹',78277216]],
 ])
 function load(key,progress){
   if(sidecars.has(key)){

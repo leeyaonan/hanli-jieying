@@ -5,7 +5,7 @@ export const rail=`
 const float DISSOLVE_PEAK=${dissolve.peak};
 const float DISSOLVE_START=${dissolve.start};
 const float DISSOLVE_SPAN=${(dissolve.end-dissolve.start).toFixed(4)};
-uniform highp usampler2D uPath;
+uniform highp usampler2D uPath,uTakePath;
 uniform highp sampler2D uFrames;
 uvec4 source4(int id,int frame){
  int n=textureSize(uPath,0).x;
@@ -28,7 +28,27 @@ float row(float t){
  int i=int(f);
  return mix(texelFetch(uFrames,ivec2(i,0),0).x,texelFetch(uFrames,ivec2(min(1347,i+1),0),0).x,fract(f));
 }
+uvec4 take4(int index){
+ int w=textureSize(uTakePath,0).x;
+ return texelFetch(uTakePath,ivec2(index%w,index/w),0);
+}
 vec3 peg(int id,float t,out vec3 n){
+ // 由当前动作和粒子实际脱离的时刻查表。允许头部、双臂在同一帧独立运动。
+ if(uTerrace>.5){
+  float fid=clamp(t*25.,0.,1347.);
+  vec2 clip=texelFetch(uFrames,ivec2(min(1346,int(fid)),0),0).zw;
+  if(clip.y>.5){
+   int code=int(clip.y)/8192,stride=int(clip.y)%8192;
+   int col=int(texelFetch(uTakePath,ivec2(id/4,code),0)[id%4])-1;
+   if(col>=0){
+    int index=int(clip.x)+col;
+    uvec4 a=take4(index),b=take4(index+stride);
+    float fraction=fid-float(min(1346,int(fid)));
+    n=normalize(mix(unpackNormal(a),unpackNormal(b),fraction));
+    return mix(unpackPos(a),unpackPos(b),fraction);
+   }
+  }
+ }
  float j=row(t);
  uvec4 a=source4(id,int(j)+2);
  uvec4 b=source4(id,min(int(j)+3,textureSize(uPath,0).y/2-1));
@@ -127,8 +147,8 @@ void main(){
  strength*=1.+.5*rim+(hair?.89:0.);
  if(far)strength*=.52+.42*sq(pool);
  if(gold)strength*=.863+1.54*smoothstep(.43,.78,tint.y);
- if(hand)strength*=.39+1.17*smoothstep(16.5,18.1,uNow);
- if(face)strength*=.49;
+ if(hand)strength*=(.243+1.14*smoothstep(16.5,18.1,uNow))*(1.-.181*bell(uNow-29.11,.846));
+ if(face)strength*=.344+.174*sq(spark);
  if(cloth)strength*=.69+.48*pool+.61*sq(press);
  if(gold||hand||cloth)strength*=.93+.43*air;
  vec3 cyan=vec3(.08,.97,.65),teal=vec3(.04,.98,.6),hot=vec3(1.,.599,.19);
@@ -155,17 +175,29 @@ void main(){
  #include <colorspace_fragment>
 }`
 export function luminousDust({T,config,trail,make,common,random}){
- const {n,row}=config.trail
- if(trail.byteLength!==8*n*(2+row.length))throw Error('流迹数据不完整')
- const buffer=new Uint16Array(trail)
+ const {n,row,terrace:{width,height,tracks}}=config.trail
+ const bytes=8*n*(2+row.length)
+ if(trail.byteLength!==bytes+8*width*height)throw Error('流迹数据不完整')
+ const buffer=new Uint16Array(trail,0,bytes/2)
+ const alt=new T.DataTexture(new Uint16Array(trail,bytes),width,height,T.RGBAIntegerFormat,T.UnsignedShortType)
+ alt.needsUpdate=true
+ common.uTakePath={value:alt}
  const map=new T.DataTexture(buffer,n/2,2*(2+row.length),T.RGBAIntegerFormat,T.UnsignedShortType)
- const frames=new Float32Array(1348*2)
+ const frames=new Float32Array(1348*4)
  let slot=0
  for(let f=0;f<1348;f++){
   while(f>row[slot+1])slot++
-  frames[f*2+1]=config.wind[f];frames[f*2]=slot+(f-row[slot])/(row[slot+1]-row[slot])
+  frames[f*4+1]=config.wind[f];frames[f*4]=slot+(f-row[slot])/(row[slot+1]-row[slot])
  }
- const clock=new T.DataTexture(frames,1348,1,T.RGFormat,T.FloatType)
+ if(config.trail.terrace.layout!=='lookup31')throw Error('需要 v031 双轨取源表')
+ for(const {first,last,offset,code,count} of tracks){
+  if(code>=config.trail.terrace.lookupRows||offset+count*(last-first+1)>width*height)throw Error('双轨流迹越界')
+  for(let f=first;f<last;f++){
+   frames[f*4+2]=offset+(f-first)*count
+   frames[f*4+3]=code*8192+count
+  }
+ }
+ const clock=new T.DataTexture(frames,1348,1,T.RGBAFormat,T.FloatType)
  map.needsUpdate=clock.needsUpdate=true
  common.uPath={value:map};common.uFrames={value:clock}
  const g=new T.BufferGeometry(),rnd=random(125136),pos=[],seed=[]
@@ -180,5 +212,5 @@ export function luminousDust({T,config,trail,make,common,random}){
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('grain',new T.Float32BufferAttribute(seed,4))
  const dots=make(g,dustV,dustF,45,true);dots.name='三时星尘 · 近表、逸出、远散'
  dots.onBeforeRender=renderer=>{common.uH.value=renderer.getRenderTarget()?.height||renderer.domElement.height}
- return {update(a,o){dots.visible=o.dust&&a.birth>-.43},dispose(){map.dispose();clock.dispose()}}
+ return {update(a,o){dots.visible=o.dust&&a.birth>-.43},dispose(){map.dispose();alt.dispose();clock.dispose()}}
 }

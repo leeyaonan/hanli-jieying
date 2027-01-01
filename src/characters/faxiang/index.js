@@ -32,7 +32,7 @@ export async function remake(stage,params){
 
   function place(p,mode,args){
     const a=p.fx,{t}=a
-    // Keep the existing envelope for sound. The v029 optics supply their
+    // Keep the existing envelope for sound. The apparition optics supply their
     // own rise, breakup, flash and light in place of the legacy effects.
     a.white=0
     const y=HIGH_WATER+a.elevation+p.energy.summitOffset

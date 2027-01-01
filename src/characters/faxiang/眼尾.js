@@ -10,16 +10,18 @@ void main(){
  float burn=sat(.78*uEye+.17+uOpen*.05);
  float keep=1.-uOpen;
  float edge=.47+.31*burn+.18*keep;
- float stretch=.54+.44*burn+.1*keep;
+ float outer=smoothstep(18.054,18.147,uNow)*(1.-smoothstep(18.52,19.57,uNow));
+ float gazeBeat=smoothstep(24.76,25.82,uNow)*(1.-smoothstep(26.6,27.263,uNow));
+ float stretch=.52+.48*burn+.13*keep+.23*outer+.22*gazeBeat;
  float v=u*k*stretch;
  float t=uT*(1.45+salt*.51)+salt*9.4+.32*side;
  float wave=.59*sin(9.*u-.86*t+1.7*id)+.29*sin(15.*u+.69*t+salt);
  float axis=sat(id*.5);
  float x=.0219+v*.0233;
- float y=.92094+.003*v+.0018*sin(4.7*v+.08);
+ float y=.92127+.00217*v+.00171*sin(4.7*v+.08);
  y+=.0017*(.3+.7*v)*wave+.0019*(id-1.26)*smoothstep(.0,.42,v);
- float z=.07476-.0102*v-.00427*v*v+.00121*wave;
- float width=rad*(.31+.71*sin(u*3.14159))*(.51+.41*burn);
+ float z=.07588-.0091*v-.0061*v*v+.00128*wave+.00121*outer;
+ float width=rad*(.37+.86*sin(u*3.14159))*(.59+.51*burn+.56*outer+.46*gazeBeat);
  vec3 p=vec3(x*side,y+h*width,z+h*width*.25);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  float fade=smoothstep(0.,.145,u)*(1.-smoothstep(.26,1.,u));
@@ -29,7 +31,10 @@ void main(){
  tone=mix(tone,vec3(.71,1.,.92),charge*.44);
  float flash=smoothstep(18.087,18.18,uNow)*(1.-smoothstep(18.36,18.93,uNow));
  tone=mix(tone,vec3(.031,.613,1.731),flash*.86);
- flowEnergy*=1.+flash*.29+.33*uWarm;
+ float strand=.68+.32*sin(32.*u-.73*t+salt*12.7);
+ flowEnergy*=(1.07+flash*.13+.391*uWarm+.38*gazeBeat)*(.39+.79*strand);
+ flowEnergy*=(.66+.28*charge)*(.76+.22*outer+.16*gazeBeat);
+ tone=mix(tone,vec3(.177,1.26,1.14),.66*gazeBeat);
 }`
 const frag=`
 varying vec3 tone;

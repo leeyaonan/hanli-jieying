@@ -115,7 +115,10 @@ void main(){
  float show=smoothstep(-.16,.61,uBirth)*(1.-smoothstep(.073,.974,uBreak));
  float att=(.742-.409*uWarm+.26*uWell-.204*uEcho+.16*uShock)*show*uSpirit*uField;
  float near=mix(.281,.93,smoothstep(.149,.716,length(eye)));
- if(uTerrace>.5)near*=1.13+2.31*uEcho;
+ if(uTerrace>.5){
+  float seal=smoothstep(7.2,8.45,uNow)*(1.-smoothstep(16.7,17.54,uNow));
+  near*=(1.13+1.61*uEcho)*(1.-.69*seal);
+ }
  att*=1.-.534*uEcho-.269*uWarm;
  vec3 col=sum.rgb*att*near*mix(vec3(1.),vec3(.431,.724,.884),uWarm);
  // 远山遮住衣摆处保留回流，云带上缘让出手印。

@@ -101,7 +101,7 @@ await check(async({page,shot})=>{
   const glbs=await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.glb')).map(r=>r.name))
   assert.equal(new Set(glbs).size,6)
   assert.equal(glbs.length,6)
-  assert.equal(glbs.filter(url=>url.includes('/faxiang_v029-')).length,1)
+  assert.equal(glbs.filter(url=>url.includes('/faxiang_v034-')).length,1)
   assert.ok(glbs.every(url=>!url.includes('/faxiang-')))
   console.log('OK · packaged entry, six GLB requests, actions, exit, flight, rewind, restart')
 },{url:'http://127.0.0.1:4173/',width:1440,height:810})

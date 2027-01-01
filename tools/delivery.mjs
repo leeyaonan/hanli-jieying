@@ -13,9 +13,9 @@ export function delivery() {
       const [file, query] = id.split('?')
       if (!file.endsWith('.glb') || !new URLSearchParams(query).has('url')) return
       this.addWatchFile(file)
-      // Mu's distribution export already contains meshopt-compressed views.
+      // Both runtime exports already contain meshopt-compressed views.
       const bytes = await readFile(file)
-      const source = basename(file)==='mu_v004.glb' ? bytes : await packModel(bytes)
+      const source = ['mu_v004.glb','faxiang_v034.glb'].includes(basename(file)) ? bytes : await packModel(bytes)
       const ref = this.emitFile({type:'asset', name:basename(file), source})
       return 'export default import.meta.ROLLUP_FILE_URL_' + ref
     },
@@ -31,7 +31,7 @@ export function delivery() {
           !asset.names?.includes('feng_v005.glb') &&
           asset.type === 'asset' && asset.fileName.endsWith('.glb') &&
           (lab ? asset.names.includes('faxiang.glb') : !asset.names.some(name=>
-            ['jade_flask.glb','faxiang.glb','faxiang_v029.glb'].includes(name))))
+            ['jade_flask.glb','faxiang.glb','faxiang_v034.glb'].includes(name))))
         // Deterministic hints, starting with the largest transfer.
         models.sort((a,b) => b.source.length - a.source.length)
         return models.map(asset => ({

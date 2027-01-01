@@ -94,9 +94,9 @@ void main(){
  float palm=(hand||sleeve?1.:0.)*smoothstep(.142,.266,fresh.x)*bell(fresh.y-.698,.124);
  float gustPass=bell(uNow-29.16,.636)*palm;
  #ifdef THREAD
- gustPass*=.163;
+ gustPass*=.084;
  #else
- gustPass*=hand?.72:1.13;
+ gustPass*=hand?.46:1.08;
  #endif
  color=mix(color,mix(leaf,gold,smoothstep(.238,.8,hue)),.88*gustPass);
  amp=amp*(1.-.36*uWarm*(hem||sleeve?1.:0.))+.45*gustPass*(.29+order)*(.26+pool);
@@ -153,6 +153,9 @@ void main(){
  float intensity=amp*power*core*pulse*alpha*far*appear*dissip*rest*smoothstep(.043,.247,z);
  st=position.xy;
  float leaving=smoothstep(42.8,44.22,uNow)*(1.-smoothstep(47.42,48.51,uNow));
+ float passing=bell(uNow-29.09,.744);
+ float staticSeal=bell(uNow-15.91,2.01);
+ intensity*=1.-(sleeve?.316:hand?.19:.0)*passing-(hand?.23:.0)*staticSeal;
  shade=vec4(color,intensity*(1.-.756*leaving-.32*uWarm)*uField*uSpirit);
  stage=vec3(weight,q,hue);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(X,1.);

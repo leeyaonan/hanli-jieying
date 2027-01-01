@@ -50,7 +50,7 @@ void main(){
  path=position;width=twist.y;
  float loop=bell(position.y-.893,.041)*bell(abs(position.x)-.045,.016)*bell(position.z-.019,.021);
  col*=1.-.73*loop;
- tone=vec4(col,coverage*(1.-.29*loop)*mix(.631,.658,back));
+ tone=vec4(col*vec3(.659,.941,.927)*(.27+.77*smoothstep(.136,.72,b)),coverage*(1.-.29*loop)*mix(.72,.75,back)*(1.-smoothstep(.321,.688,uBreak)));
 }`
 const frag=mist+`
 varying vec3 path;
@@ -60,6 +60,9 @@ void main(){
  float a=1.-smoothstep(.043,.99,abs(width));
  vec4 grain=texture(uNoise,path*vec3(9.4,2.19,7.11)+uT*vec3(.009,-.11,.014));
  vec3 col=tone.rgb*(.67+.66*grain.g)+vec3(.43,1.,.81)*pow(grain.a,13.)*uDust*1.4;
+ float turn0=smoothstep(27.,29.,uNow)*(1.-smoothstep(34.41,35.8,uNow));
+ float silver0=pow(grain.g,3.)+.63*pow(grain.a,7.)*uDust;
+ col+=vec3(.137,1.13,.851)*turn0*(.066+.31*silver0+.13*grain.b)*(.43+.49*grain.r);
  gl_FragColor=vec4(col*uSpirit,a*tone.a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

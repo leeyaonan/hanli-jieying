@@ -45,9 +45,9 @@ vec3 stream(vec3 p,float t,float u,vec4 wing,vec4 q,float lift){
  }else if(k>3.5){
   // 离领而起的砂流，在耳侧向上翻折，过弯处减速。发亮的花簇随肩移动。
   float l=smoothstep(.02,.946,u);
-  vec3 anchor=mix(p,uFocus,.64);
-  anchor+=vec3(side*(.021+.047*A),-.012+.024*y,.041+.029*A);
-  vec3 cap=uFocus+vec3(side*(.106+.113*A),-.017+.072*A,-.037+.061*A);
+  vec3 anchor=mix(p,uFocus,.43+.19*q.z);
+  anchor+=vec3(side*(.029+.081*A),-.056+.052*y,.028+.069*A);
+  vec3 cap=uFocus+vec3(side*(.077+.159*A),-.029+.157*A,-.071+.061*A);
   float swirl=9.42*u-t*(.613+.418*A)+phi;
   pos=mix(mix(p,anchor,smoothstep(.0,.523,u)),cap,smoothstep(.47,1.,u));
   pos+=g*vec3(side*(.012*x+.014*sin(swirl)),.011*cos(swirl)+.009*y,.011*z);
@@ -111,7 +111,7 @@ void main(){
  float visible=gate*material*(1.-airLost)*(.77+.23*uPower);
  float pulse=ramp4(uNow,3.48,6.79,45.86,48.39);
  float h=0.;
- if(k>3.5)h=.213+.78*second+.56*prayer+.261*call-.154*sidewise-.174*amber-.188*orbit;
+ if(k>3.5)h=.143+.316*second+.293*prayer+.19*call-.092*sidewise-.069*amber-.087*orbit;
  else if(k<.5)h=.316+.47*second+.57*prayer+.39*call+.18*sidewise-.21*amber;
  else if(k<1.5)h=.032+.29*prayer+.67*orbit+.58*sidewise+.28*unwind;
  else if(k<2.5)h=.05+.44*orbit+.57*amber+.32*unwind+.47*call;
@@ -130,15 +130,15 @@ void main(){
   q+=n*(c-.54)*r;
   float jewel=k>3.5?bell(u0-.49-.163*sin(clock*1.471+5.3*A),.107):.0;
   float px=(.000212+.000672*pow(c,2.61))*(.62+1.028*a)*pixels;
-  px*=1.+.59*jewel;
+  px*=.971+.16*jewel;
   gl_PointSize=clamp(1.57*px,1.58,11.);
   float glint=.021+2.17*pow(sat(wobble),6.)+1.86*pow(a,5.);
   float soft=sq(sat(px/1.53));
   tone=mix(tone,vec3(1.31,.761,.392),smoothstep(.86,.984,c)*.41);
   float scatter=k<.5?1.991:(k<1.5?.71:.317);
   if(k>3.5){
-   scatter=1.197+4.51*jewel;
-   tone=mix(tone,vec3(1.416,1.11,.779),jewel*.791);
+   scatter=.518+.94*jewel;
+   tone=mix(tone,vec3(1.236,1.11,.713),jewel*.376);
    q=mix(q,stream(p,clock,u0,arch,seed,lift),.41*jewel+.114);
   }
   glow=vec4(tone,energy*(.294+1.116*glint)*soft*uDust*scatter);

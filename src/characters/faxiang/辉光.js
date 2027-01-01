@@ -1,3 +1,4 @@
+import {drifts} from './星流.js'
 import {discharge} from './惊弦.js'
 import {flung} from './破空.js'
 import {streamers} from './流华.js'
@@ -70,6 +71,7 @@ export function atmosphere({T,root,common,meshes,random,trail,config}){
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('seed',new T.Float32BufferAttribute(seed,4))
  common.uH={value:720}
  const motes=luminousDust({T,config,trail,make,common,random})
+ const pathDust=drifts({T,config,trail,make,common,random})
  const bolts=discharge({T,make,common,config,trail,random})
  const flares=streamers({T,make,common,config,trail,random})
  const mist0=currents({T,common,make,random,trail,config})
@@ -92,6 +94,7 @@ export function atmosphere({T,root,common,meshes,random,trail,config}){
    burst(a,opts,{source,focus,skull,chest},t)
    lower(a,opts,pelvis);cast(a,opts,t);bolts(a,opts,t)
    dust.visible=opts.dust
+   pathDust(a,opts,t)
    flares(a,opts);motes.update(a,opts);locks(a,opts);long(a);mist0(a,opts)
   },
   dispose(){

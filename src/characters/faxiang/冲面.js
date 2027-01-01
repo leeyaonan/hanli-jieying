@@ -87,7 +87,7 @@ void main(){
   energy+=source*scatter*remain;
   remain*=1.-scatter;
  }
- float alpha=(1.-remain)*uField;
+ float alpha=(1.-remain)*uField*mix(1.,.57,uTerrace);
  if(alpha<.0005)discard;
  float z=(start+.00003)*zoom;
  gl_FragDepth=.5+.5*(project.x+project.y/max(.00001,z));

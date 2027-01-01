@@ -214,6 +214,40 @@ void main(){
   float luminousArc=bell(r,.146)*headwind;
   color+=vec3(.04,.56,.74)*luminousArc*(.17+1.26*sq(air)+.29*needles);
   color+=vec3(1.,.75,.343)*passing*bell(r,.19)*(.074+.47*spokes+.79*air);
+  // 低首时蓝青色的内气包住发冠，手印缓升时亮面退到颊后。
+  float bow0=smoothstep(5.18,8.62,uNow)*(1.-smoothstep(11.41,13.67,uNow));
+  float seal0=smoothstep(13.61,14.15,uNow)*(1.-smoothstep(17.26,17.98,uNow));
+  float watch0=smoothstep(34.27,35.67,uNow)*(1.-smoothstep(42.09,43.34,uNow));
+  float wake0=smoothstep(42.12,43.17,uNow)*(1.-smoothstep(45.04,46.19,uNow));
+  float crown0=bell(r-.084,.104);
+  float cloud0=field(M*2.77+.047*D+warp*.117,drift*1.38);
+  float edge1=bell(air-.59,.037)+.38*bell(a-.44,.033);
+  float rush0=pow(sat(.446*fan+.403*air+.31*cloud0+.43*spokes),3.);
+  color*=mix(vec3(1.),vec3(.76,.794,.817),sat(seal0+.63*eyes));
+  color+=mix(vec3(.021,.614,1.062),vec3(.321,1.479,1.23),sat(.46*cloud0+.72*fan))*crown0*(bow0*1.65+.38*seal0+.89*eyes+.32*wake0)*(.62+1.62*air+.26*edge1+.64*rush0);
+  color+=vec3(.071,.931,1.394)*bow0*bell(r-.16,.118)*(.26+.86*sq(fan)+.76*needles+.26*edge1);
+  color*=mix(vec3(1.),vec3(1.18,.862,.407),watch0*.81);
+  color+=vec3(1.21,.599,.139)*watch0*bell(r,.141)*(.32+1.37*cloud0+1.16*sq(spokes));
+  color*=mix(vec3(1.),vec3(.67,.631,.524),wake0);
+  color*=1.-.31*flank*bell(r,.186);
+  color*=1.-.23*uShock;
+  float calm0=bell(uNow-10.06,1.96);
+  float darkSeal=bell(uNow-15.36,2.77);
+  float sweep0=bell(uNow-25.1,2.67);
+  color*=mix(vec3(.47,.841,.94),vec3(1.),sat(w+.317*uEcho));
+  color*=1.-.38*darkSeal-.27*sweep0-.33*calm0;
+  float profile=bell(uNow-30.94,.966)+.47*bell(uNow-29.08,.8);
+  color+=vec3(.045,.593,.857)*profile*bell(r,.266)*(.34+.64*air+.41*flow);
+  color+=vec3(.047,.959,1.23)*bell(r-.097,.074)*eyes*(.142+.79*sq(flow)+.47*sq(fan));
+  color*=mix(vec3(1.),vec3(.293,.817,1.069),profile*.799);
+  color+=vec3(.093,.693,1.147)*bell(r,.082)*profile*(.17+.73*fan+.23*flow);
+  color+=vec3(.091,1.11,.857)*bell(r,.137)*hold*(.17+.33*air+.57*sq(flow));
+  color*=mix(vec3(1.),vec3(.31,.793,.619),seal0*.69+eyes*.39);
+  color*=mix(vec3(1.),vec3(.51,.716,.83),wake0);
+  color+=vec3(.019,.741,.497)*bell(r,.2)*bow0*(.36+.31*air+.17*flow);
+  float lifting=uTerrace*smoothstep(3.66,5.81,uNow)*(1.-smoothstep(7.99,9.93,uNow));
+  color*=1.-.596*lifting*bell(r,.107);
+  color+=vec3(.023,.776,.567)*lifting*bell(r-.139,.082)*(.32+.69*flow+.23*fan);
   gl_FragColor=vec4(color*energy*over*(.76+.24*abs(facing))*align,1.);
 }`.slice(0,-1)+end
 // 主轮是一张有朝向的环面，火舌、缺口和折射来自不同角速度的四路噪声。
@@ -225,7 +259,8 @@ void main(){
  vec2 xy=vRay.xy;
  float r=length(xy);
  float radius=(.16-.011*w-.014*bell(uNow-11.86,1.75))*(1.+.176*uShock+.069*uEcho);
- radius+=.0056*bell(uNow-15.51,2.1);
+ float birth0=bell(uNow-9.85,2.81);
+ radius+=.004*bell(uNow-15.51,2.1)+.019*birth0+.009*uTerrace*birth0-.003*bell(uNow-26.24,1.26);
  float dr=r-radius;
  if(abs(dr)>.114)discard;
  vec2 ab=xy/max(r,.0001);
@@ -276,6 +311,33 @@ void main(){
  float strength=uLamp*uField*uSpirit*uPower*(.923+.52*(1.-facing));
  col*=mix(vec3(1.),vec3(1.31,.81,1.26),w);
  col+=w*vec3(.003,.09,.196)*bell(dr,.009)*(.132+.98*scar);
+ // 沿轮周跑动的弧焰。长舌向径向逸出，细线与外圈分开，近处保留缺口。
+ float flame0=cloud(point*1.63+ab.xyx*.22+base.gbr*.17+shift*1.37);
+ float plume=cloud(point*3.3+vec3(xy,.06)*9.11+radial*.25*dr+field2*.073-shift*1.73);
+ float spray=bell(dr+.021*(flame0-.36)+.019*(field2-.48),.0053+.0016*scar);
+ float glow0=bell(dr+.036*(field3-.46)+.033*(plume-.51),.0064);
+ float gap=smoothstep(.21,.673,.42*b+.29*scar+.44*plume);
+ float footprint=bell(dr,.029);
+ float portal=bell(uNow-15.47,2.21)+.59*bell(uNow-25.77,2.17);
+ float damage=bell(uNow-18.04,.489);
+ col*=.33+.51*gap+.19*w;
+ col+=mix(vec3(.018,.618,.981),vec3(.43,1.167,.937),sat(.21+.59*scar+.32*plume))*(.14+.59*gap)*(.21+.96*scar+.57*sq(ion))*(.43*spray+.47*glow0+.37*drift+.74*cloudlet+.31*iris+.38*feath)*(1.-.77*w);
+ col+=vec3(.16,.786,1.12)*footprint*(.071+.27*sq(scar))*(.17+.78*flame0)*portal;
+ col+=vec3(.021,.769,1.061)*uEcho*bell(dr+.034+.016*(knot-.5),.003+pixel)*(.27+1.24*scar);
+ col*=1.-.68*damage-.38*birth0;
+ float hollow=smoothstep(.319,.68,.68*flame0+.44*field1+.19*(q-.5));
+ float gap0=smoothstep(.21,.7,.71*q+.31*field3+.06*field1);
+ float throat=bell(uNow-24.91,2.36);
+ col*=mix(vec3(.329,.797,.923),vec3(1.),w);
+ col*=.28+.29*hollow+.21*gap0+.47*w-.173*throat;
+ col+=color*(1.-w)*(.088+.18*hollow+.071*gap0)*(ridge+.69*arc+.46*cloudlet);
+ col*=.91+.184*birth0;
+ col*=mix(vec3(1.),vec3(.207,.774,.99),smoothstep(41.4,43.6,uNow));
+ col*=.73+.123*birth0+.247*w+.12*bell(uNow-24.66,2.2);
+ col*=1.-.529*bell(uNow-25.59,2.31);
+ col*=1.+.344*bell(uNow-30.89,1.36);
+ float firstArc=uTerrace*smoothstep(4.08,6.17,uNow)*(1.-smoothstep(8.51,10.19,uNow));
+ col+=vec3(.159,1.19,.974)*firstArc*(.146*bell(dr,.021)+.616*ridge+.437*arc+.212*cloudlet)*(.21+.97*gap0);
  gl_FragColor=vec4(col*strength*(.28+.72*smoothstep(.021,.224,facing)),1.);
 }`.slice(0,-1)+end
 const glass=core+`
@@ -341,11 +403,17 @@ void main(){
  weight*=1.36+(3.96*uWarm*wide+.51*uShock);
  weight*=.61+1.31*smoothstep(.13,.94,hue.w);
  weight*=1.-.754*smoothstep(.22,.79,uWarm);
+ float closeLight=bell(uNow-15.58,1.87)+.711*bell(uNow-25.7,1.49);
+ weight*=.714+.27*line.w+closeLight*(.28+2.47*pow(line.w,3.71));
+ weight*=1.-.66*bell(uNow-18.086,.44);
  weight*=1.067+.691*smoothstep(.29,.79,hue.y);
  weight*=.66+.24*line.w;
  weight*=.124+.91*smoothstep(.14,.54,uWarm+exp(-8.*wide));
  weight*=.01+.99*smoothstep(.19,.63,length(axis));
- weight*=1.-.42*smoothstep(23.03,23.97,uNow)*(1.-smoothstep(26.79,27.32,uNow));
+ weight*=1.-.847*smoothstep(22.64,23.93,uNow)*(1.-smoothstep(26.93,27.48,uNow));
+ weight*=1.+.46*closeLight*(1.-wide)+.34*bell(uNow-9.7,2.1);
+ tone=mix(tone,tint,.52*(1.-warm));
+ tone=mix(tone,vec3(1.23,.14,.57),smoothstep(.86,.96,hue.y)*(1.-warm)*.74);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 }`
 const rayF=`
@@ -384,12 +452,12 @@ export function coronas({T,common,random,make}){
   // 光轮随结印与展臂侧转，保留法线，纵深机位仍可看到椭圆。
   const t=common.uNow.value
   const sway=(x,w)=>Math.exp(-(((t-x)/w)**4))
-  rim.rotation.y=.448*sway(11.72,2.51)-.187*sway(17.521,1.45)-.18*sway(29.28,2.45)+.361*sway(34.157,1.61)
-  rim.rotation.x=.062*Math.sin(.56*t)
+  rim.rotation.y=-.229*sway(11.72,2.51)-.187*sway(17.521,1.45)-.18*sway(29.28,2.45)+.361*sway(34.157,1.61)
+  rim.rotation.x=.062*Math.sin(.56*t)+.64*sway(11.55,2.36)
   if(common.uTerrace.value){
    const a=sway(10.45,2.74)
    rim.rotation.y*=1.-.64*a
-   rim.rotation.x+=.61*a
+   rim.rotation.x+=.178*a-.566*sway(11.55,2.36)+.398*a
   }
   for(const m of [sphere,rim,rays])m.visible=opts.atmosphere&&a.lamp>0
  }

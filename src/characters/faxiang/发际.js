@@ -53,7 +53,7 @@ void main(){
  col+=vec3(.114,1.,.781)*pow(crest,2.71)*sq(hilite)*(.147+.69*q)*(.28+.63*hold);
  col=mix(vec3(.002,.036,.024)*(.56+.68*crest),col,smoothstep(.19,.69,q));
  float power=smoothstep(.056,.27,z)*smoothstep(.03,.61,len)*min(1.,size/r);
- float joined=smoothstep(.002,.096,density(p,position));
+ float joined=smoothstep(.012,.119,density(p,position))*(1.-smoothstep(.291,.646,uBreak));
  float peak=bell(position.y-.963,.034)*smoothstep(.031,.074,position.z);
  float group=smoothstep(.014,.039,abs(position.x));
  vec3 jade=vec3(.001,.19,.113);
@@ -126,8 +126,27 @@ void main(){
   paint+=vec3(.977,1.381,1.161)*(.96*spark+.69*hot+.92*glint)*(.27+.79*headOn)*uDust;
   paint+=vec3(.067,.441,.196)*(.077+.841*newDay+.266*litLock.z)*(.14+.61*streak);
   paint*=.71+.24*lift+.33*cloud;
+  // 额前弧面承接移动的逆光。同束根部深，外层略亮，发丝中段随抬首略过高光。
+  float frontRise=smoothstep(.029,.079,pole.z)*smoothstep(.921,.956,pole.y);
+  float strandLight=pow(sat(.451+.53*sin(7.17*u+4.71*shade+.45*uT+1.73*lift)),5.);
+  float ink=smoothstep(.18,.83,shade-.078*cloud+.062*cos(8.41*u+phase));
+  paint*=1.-frontRise*(.247+.532*(1.-ink)+.125*uWarm);
+  paint+=light*frontRise*(.084+.451*strandLight+.097*hot)*pow(ink,2.81)*(.86-.19*uWarm);
   col=paint*uSpirit;
-  weight=min(.953,weight*(2.34+.87*litLock.z+1.16*streak)*(.71+.67*cloud));
+  weight=min(.953,weight*(2.13+.85*litLock.z+.761*streak+.33*(1.-ink))*(.71+.67*cloud));
+ }
+ // 俯身时，收向发簪的实发分出错开的亮脊。由低头过渡到正视后回到常规受光。
+ if(uTerrace>.5&&uNow<10.19){
+  float lift=smoothstep(3.17,4.41,uNow)*(1.-smoothstep(7.51,10.19,uNow));
+  float tide=lift*smoothstep(.907,.966,pole.y);
+  float spin=atan(pole.y-.917,pole.z-.012);
+  float bend=spin+1.21*atan(pole.x,pole.y-.879);
+  float sweep=853.*pole.x+1.61*bend+1.63*sin(226.*pole.x+1.3*bend)+1.17*litLock.y;
+  float comb=.481*sin(sweep)+.34*cos(1.77*sweep+spin)+.29*sin(.31*sweep+.31*spin);
+  float divide=smoothstep(-.64,.91,comb+.81*(litLock.y-.5)+.16*(a-.5));
+  col*=1.-tide*(.674-.568*divide);
+  col+=vec3(.123,.697,.48)*tide*divide*(.074+.52*glint*uDust);
+  weight*=1.-.091*tide;
  }
  gl_FragColor=vec4(col,weight);
  #include <tonemapping_fragment>

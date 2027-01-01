@@ -64,7 +64,7 @@ void main(){
  float far=length(X-uViewer);
  float near=smoothstep(.036,.231,far);
  float scale=(.19*held+.46*snap+.23*shedding+pass*(.217+.58*m)+.19*m*curve);
- amount=uSpirit*scale*near*sparkle*1.13;
+ amount=uSpirit*scale*near*sparkle*(1.11-.38*held);
  float pixel=2.*far/(uH*projectionMatrix[1][1]);
  #ifdef DUST
  float width=.00045+.00097*pow(r,4.);
@@ -94,7 +94,8 @@ void main(){
    amount=uSpirit*near*turnGold*(1.83+6.43*k);
  }
  width*=.46+.73*sin(3.14159*u);
- amount*=uField*mix(.169,.092,soft)*min(1.,width/pixel)*(1.+1.36*pass);
+ amount*=uField*mix(.169,.092,soft)*min(1.,width/pixel)*(1.+.67*pass);
+ amount*=1.-.36*held-.16*shedding;
  X+=line*max(width,pixel*.71)*y;
  #endif
  glow=k;

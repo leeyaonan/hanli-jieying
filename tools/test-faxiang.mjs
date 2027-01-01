@@ -39,8 +39,9 @@ try{
           take:active?actor.take:null,t:active?actor.time:null,origin:actor.root.position.toArray(),scale:actor.root.scale.x,
           error:stage.renderer.getContext().getError()}
       }
-      return {bloom:bloom(),meshes:actor.meshes.length,bones:actor.sk.bones.length,frames:Object.keys(times).length}
+      return {release:actor.config.release,bloom:bloom(),meshes:actor.meshes.length,bones:actor.sk.bones.length,frames:Object.keys(times).length}
     })
+    assert.equal(report.release,'v034')
     assert.equal(report.frames,1348)
     assert.equal(report.meshes,79)
     assert.equal(report.bones,188)

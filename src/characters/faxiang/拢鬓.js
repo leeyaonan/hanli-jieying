@@ -28,7 +28,8 @@ export function groom(T,draw,segments,rng,settle){
     const a=(j+rng())/count,b=rng(),seed=rng(),curl=rng()
     const off=2*a-1,dist=2*b-1,fine=seed<.104
     const broad=Math.cos(10.7*off+.713*i)+.42*Math.sin(14.3*off+1.86*i+.67*dist)
-    const tone=Math.max(.012,Math.min(.998,.71*level+.13*dist+.13+ .18*broad+.298*(rng()-.5)))
+    const ink=low||top?.118*Math.sin(21.7*off+1.31*i+1.12*dist):0
+    const tone=Math.max(.012,Math.min(.998,.64*level+.13*dist+.148+.174*broad+.387*(rng()-.5)+ink))
     const amount=(fine?.002:.0)+.000177+.000233*rng()**1.54
     const Q=[]
     const begin=.036*rng(),end=1.-(low?.241:.079)*rng()
@@ -66,6 +67,19 @@ export function groom(T,draw,segments,rng,settle){
       if(i===6)p.x+=side*(.37+off)-1.41
       if(i===3){p.y+=.57+dist*1.41;p.z-=2.571*off;p.x*=.69+.24*b}
       settle(p,1.-pull*(1.-loose),radius)
+     }
+     // 沿额前实际弧面把三层丝错开，侧束接鬓，背光从丝隙穿过。头骨及面部保持原貌。
+     const rise=Math.min(1,Math.max(0,(p.y-924)/26))*Math.min(1,Math.max(0,(p.z-22)/47))
+     if(rise>0 && i<12){
+      const fill=(.7*off+.39*dist+.41*Math.sin(4.19*u+drift)+.23*Math.sin(10.1*u+curl*5.8))*w*rise
+      if(low){
+       p.y+=(i===2?2.86:2.09)*fill
+       p.x+=side*1.47*fill+1.73*rise*(1.-u)*(i===3?.517:1.)
+       p.z+=rise*w*(.327+.52*wave+.19*dist)
+      }else if(top){
+       p.x+=side*2.23*fill-1.44*rise*w
+       p.y+=.764*fill
+      }else p.y+=2.81*fill
      }
      Q.push(p.multiplyScalar(.001).toArray())
     }

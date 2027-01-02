@@ -4,6 +4,7 @@ import {curve,sample3} from '../timeline/curves.js'
 import noise from '../shaders/noise.glsl?raw'
 import drape from '../shaders/carpet.vert.glsl?raw'
 import silk from '../shaders/silk.glsl?raw'
+import {brocade} from './carpet/brocade.js'
 import {edit} from '../timeline/score.js'
 const {escape}=edit.flight
 const orbit=edit.flight.carpet
@@ -119,7 +120,7 @@ function tails(parent,u) {
         vec2 uv=vUv;
         float coil=sn(vec2(uv.x*6.-uClock*1.46,vSwirl.x*37.34+uv.y*1.67));
         float strip=pow(max(0.,1.-2.*abs(uv.y-.5)),1.87);
-        float opacity=strip*smoothstep(.0,.216,uv.x)*pow(1.-uv.x,1.32);
+        float opacity=strip*smoothstep(.0,.216,uv.x)*pow(max(0.,1.-uv.x),1.32);
         vec3 hue=mix(vec3(1.321,.098,.231),vec3(.801,.142,1.58),smoothstep(.16,.82,vSwirl.x+.53*uv.x-.24));
         hue+=vSwirl.y*vec3(.127,.147,.19);
         gl_FragColor=vec4(hue,opacity*(.144+.731*coil)*vSwirl.z*(1.-uWeather*.48)*(.74+.413*vSwirl.y));
@@ -157,7 +158,9 @@ function tails(parent,u) {
   parent.add(motes,wind)
 }
 
-export function flyingSilk(stage){
+// Both versions use the same platform, rail and contact frame. Selecting
+// the procedural carpet skips all five embroidery requests.
+export async function flyingSilk(stage){
   const {s,scene}=stage
   const contact={strength:U(0),R:U(new T.Vector4()),L:U(new T.Vector4())}
   const u={...s,uFooting:contact.strength,uRightSole:contact.R,uLeftSole:contact.L,uClock:s.uFlowTime,uCloth:U(1),uLift:U(0),uWake:U(.56),uGust:U(0),uGlow:U(0),
@@ -165,8 +168,10 @@ export function flyingSilk(stage){
   const platform=new T.Group(),gel=new T.Group()
   platform.name='御毯轨道'
   platform.add(gel);scene.add(platform)
-  const solid=textile(gel,u)
-  tails(gel,u)
+  const original=new URLSearchParams(location.search).get('carpet')==='original'
+  const fabric=original?null:await brocade(stage,gel,u)
+  const solid=fabric?.solid??textile(gel,u)
+  if(original)tails(gel,u)
   function update(p){
     const {t}=p
     platform.visible=t>.63&&t<120.199
@@ -188,6 +193,12 @@ export function flyingSilk(stage){
     u.uGust.value=lost+bell(58.54,.27,t)*1.3
     u.uGlow.value=bell(2.94,1.52,t)+bell(119.879,.276,t)
     u.uAfter.value.set(12*p.bank,.682*p.speed,0)
+    if(fabric){
+      fabric.spine.recalc(p,u)
+      // Mu updates this after posing. Default to the support patch in
+      // the legacy character rig, including deep links and reverse seeks.
+      u.uAvoid.value.set(0,0,0,scale)
+    }
   }
-  return {platform,gel,solid,update,contact}
+  return {platform,gel,solid,update,contact,u:fabric?u:undefined,spine:fabric?.spine}
 }

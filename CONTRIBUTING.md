@@ -10,6 +10,7 @@
 
 ```sh
 npm ci
+npm test
 npm run check:assets
 npm run build
 npm run check:dist
@@ -19,13 +20,21 @@ npm run preview -- --port 4173 --strictPort
 在另一个终端运行可选的浏览器检查。它使用本机 Chrome 或 Chromium 和独立临时配置，无需登录。运行环境要能使用 WebGL 2。
 
 ```sh
-npm run smoke -- http://127.0.0.1:4173/
+npm run smoke -- http://127.0.0.1:4173/ --retry
+npm run smoke -- http://127.0.0.1:4173/ --original-flask
+npm run smoke -- http://127.0.0.1:4173/ --original-faxiang
+npm run test:faxiang
+npm run test:clouds
+npm run test:prologue
 ```
 
 如果没有自动找到浏览器，请把环境变量 `CHROME_PATH` 设为可执行文件路径。也支持测试形如 `http://127.0.0.1:4173/hanli-jieying/` 的本地子路径，末尾保留斜杠。
 
-- `check:dist` 会解码发布模型，逐块对照原件，核对 HTML 的预加载链接，并检查四条音轨和七张题字图的引用和内容。
-- `smoke` 会检查进入前五个 GLB 各加载一次，在浏览器中切换配乐、暂停，从开头拖动进度条到 03:30，再往返跳转和切换机位，确认没有补载模型。独立调参页应只请求法相模型。
+- `check:dist` 会逐块解码比对七个模型，并核对法相状态和流迹、预加载、正片与序章声音、题字和飞毯贴图。
+- `smoke` 通过正片时间链接加载五个 GLB，检查配乐、静音、字幕、画质、暂停、拖动进度条、跳转、机位和独立调参页。`--retry` 会各打断一次慕沛灵模型和 v034 流迹下载。`--original-faxiang` 检查初版回退，不应下载 v034 模型、状态或流迹。`--original-flask` 只取四个 GLB，跳过青玉酒葫芦。
+- `test:faxiang` 自行启动本机开发服务，核对 12 镜的 1,348 个时间点、五机位采样、两层深度、片尾与倒拖。截图和记录默认写入 `qa-output/`。运行前请取消用于其他站点的 `TEST_URL`。
+- `test:clouds` 自行启动本机开发服务。先取消 `TEST_URL`，再运行 `npm run test:clouds -- qa-output/clouds`。复拍 5.469 秒的云海、天空和山壁，在 9 处薄云检测原来的斜纹，检查画质与机位切换、青环、回流、暂停和倒拖。相同条件下再次跳回起点，要求画布像素一致。
+- `test:prologue` 需要构建后的预览站，默认使用 4173 端口。通过 `TEST_URL` 可指定其他本机地址。检查从殿前进入、普通与蓄力出掌、对话、离开、起飞、倒拖与重播。此入口应加载六份模型，各一次。
 
 |修改内容|建议检查|
 |---|---|

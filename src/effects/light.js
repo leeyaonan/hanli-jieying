@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {U,V,rng} from '../scene/math.js'
+import {U,V,rng,smooth} from '../scene/math.js'
 import noise from '../shaders/noise.glsl?raw'
 import {stripGeometry} from './streams.js'
 
@@ -53,9 +53,19 @@ void main(){
   glow+=uCore*exp(-d*d*451.);
   gl_FragColor=vec4(uTint,glow*uPower*smoothstep(.047,.137,dist));
 }`
-export function poolOfLight(parent,name,order=65){
+export function poolOfLight(parent,name,order=65,ascentPhase=null){
   const u={uAt:U(V()),uTint:U(new T.Color()),uSpan:U(new T.Vector2()),uPower:U(0),uCore:U(0)}
   const mesh=new T.Mesh(new T.PlaneGeometry(1,1),additive(u,softVert,softFrag))
+  let peak=0
+  if(ascentPhase){
+    // Both valley glows cross the eye in S028. Use the current view after
+    // the lens has settled. Restart from the authored power on each draw.
+    const eye=V()
+    mesh.onBeforeRender=(_renderer,_scene,camera)=>{
+      const depth=-eye.copy(u.uAt.value).applyMatrix4(camera.matrixWorldInverse).z
+      u.uPower.value=peak*(1-smooth(0,.095,ascentPhase.value)*(1-smooth(8,119,depth)))
+    }
+  }
   layer(parent,name,mesh,order)
   mesh.visible=false
   return function place(position,colour,energy,size,core=0,aspect=1) {
@@ -63,7 +73,7 @@ export function poolOfLight(parent,name,order=65){
     if(!mesh.visible)return
     u.uAt.value.copy(position)
     u.uTint.value.set(colour)
-    u.uPower.value=energy
+    u.uPower.value=peak=energy
     u.uCore.value=core
     u.uSpan.value.set(size*aspect,size)
   }

@@ -138,15 +138,21 @@ void main(){
   float f=(.176+.271*horizon)*(1.-through)*smoothstep(.073,.271,d);
   f*=1.-smoothstep(3.746,16.11,d);
   vec3 base=mix(col,haze,uJourney*f);
+  float low=smoothstep(.011,.13,-ray.y);
+  float shelf=clamp((uOrigin.y-361.)*.0015,0.,.25);
+  float valley=smoothstep(.116,.29+1.21*shelf,d*max(.11,-ray.y));
+  float lightHaze=valley*(.066+.328*low)*smoothstep(.093,.62,d);
+  // Empty rays still receive aerial perspective. Only sunset and dawn
+  // can add light to the background independently of cloud opacity.
+  if(tex.g==0.&&uClock<190.74&&uFxTime<=49.6){
+    gl_FragColor=vec4(mix(base,haze,lightHaze*uJourney),1.);
+    return;
+  }
   vec3 cloud=mix(vec3(.108,.154,.221),vec3(1.19,1.12,1.06),max(0.,light*light*.864));
   cloud+=vec3(1.,.78,.6)*(.45*amber+.14*silver)*light*light;
   cloud=mix(cloud,mix(vec3(.012,.021,.031),vec3(.19,.178,.165),light*light),uWeather);
   cloud+=uFlashColor*uPointGlow*.15*light;
   cloud=mix(cloud,haze,.51*smoothstep(.52,4.5,mu));
-  float low=smoothstep(.011,.13,-ray.y);
-  float shelf=clamp((uOrigin.y-361.)*.0015,0.,.25);
-  float valley=smoothstep(.116,.29+1.21*shelf,d*max(.11,-ray.y));
-  float lightHaze=valley*(.066+.328*low)*smoothstep(.093,.62,d);
   base=mix(base,mix(haze,cloud,smoothstep(.012,.317,tex.g)),lightHaze*uJourney);
   float sparkle=pow(c,50.)*(.219+.351*pow(c,619.));
   cloud+=vec3(1.,.751,.458)*sparkle*(1.-uWeather)*smoothstep(32.,54.,uClock);

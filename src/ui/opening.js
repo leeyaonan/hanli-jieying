@@ -3,6 +3,13 @@ export function opening(world,container){
   const {camera}=stage
   const title=container.querySelector('#title')
   const enter=container.querySelector('#enter')
+  const skip=container.querySelector('#skip')
+  if(new URLSearchParams(location.search).has('t')){
+    skip.hidden=true
+    enter.querySelector('span').textContent='进入正片'
+    title.querySelector('.guide').textContent='鼠标环顾　　1–5 切换视角　　空格暂停　　Esc 释放鼠标'
+    title.querySelector('.folio').lastChild.textContent='第一百五十六集'
+  }
   const still=matchMedia('(prefers-reduced-motion: reduce)')
   let elapsed=0,painted=-10
   function cover(dt,dirty){
@@ -23,17 +30,18 @@ export function opening(world,container){
     title.hidden=false
   }
   function start(onEnter){
-    function enterScene(event) {
+    function enterScene(event,film=false) {
       if(title.hidden)return
       title.hidden=true
       camera.clearViewOffset()
-      onEnter(event?.pointerType!=='touch')
+      onEnter(event?.pointerType!=='touch',film)
     }
     enter.addEventListener('click',enterScene)
+    skip.addEventListener('click',event=>enterScene(event,true))
     addEventListener('keydown',e=>{
       if((e.code==='Enter'||e.code==='Space')&&!title.hidden&&!e.repeat) {
         e.preventDefault()
-        enterScene()
+        enterScene(e,e.target===skip)
       }
     })
   }

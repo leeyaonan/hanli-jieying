@@ -1,6 +1,6 @@
 {
   "name": "mupeiling-sky",
-  "version": "1.0.0",
+  "version": "2.0.0-alpha.6",
   "type": "module",
   "private": true,
   "scripts": {
@@ -10,6 +10,10 @@
     "check:dist": "node tools/check-dist.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "check:assets": "node tools/check-assets.mjs",
+    "test": "node --test tools/prologue/logic.test.mjs",
+    "test:clouds": "node tools/test-clouds.mjs",
+    "test:faxiang": "node tools/test-faxiang.mjs",
+    "test:prologue": "node tools/prologue/production.mjs",
     "smoke": "node tools/smoke.mjs"
   },
   "dependencies": {

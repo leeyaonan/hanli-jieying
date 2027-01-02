@@ -27,6 +27,7 @@ export function inputs(canvas,publish=()=>{}){
     } catch {pending=false;announce()}
   }
   function onLock(){
+    if(!enabled)return
     pending=false
     if(locked()&&(mode!==1||!wantLock))release()
     drag=null;announce()

@@ -37,14 +37,16 @@ function content({doc,bin}, i) {
   assert.equal(view.buffer,1)
   assert((view.byteOffset ?? 0) + view.byteLength <= doc.buffers[1].byteLength)
   assert.equal(ext.count * ext.byteStride,view.byteLength)
-  const bytes = new Uint8Array(view.byteLength)
+  const bytes = Buffer.alloc(view.byteLength)
   MeshoptDecoder.decodeGltfBuffer(bytes,ext.count,ext.byteStride,slice(bin,ext),ext.mode,ext.filter)
   return bytes
 }
 
 await MeshoptDecoder.ready
-assert.equal(assets.length,5)
-assert.deepEqual(hints('index.html').sort(),assets.sort())
+assert.equal(assets.length,7)
+const shared = assets.filter(f=>!/^(jade_flask|feng_v005|faxiang|faxiang_v034)-/.test(f))
+assert.equal(shared.length,3)
+assert.deepEqual(hints('index.html').sort(),shared.sort())
 assert.deepEqual(hints('src/sandbox/faxiang.html'),assets.filter(f=>f.startsWith('faxiang-')))
 // An audio-free build can still play synthesized music. Check the actual
 // entry script so stale recordings left in the output cannot mask a problem.
@@ -75,21 +77,36 @@ for (const i of pages.keys()) {
 console.log('OK ·',pages.length,'calligraphy images referenced and unchanged')
 const scripts = files.filter(f=>f.endsWith('.js'))
   .map(f=>f===entry ? main : readFileSync(new URL('assets/'+f,root),'utf8'))
-for (const name of ['mu-expression.png','jade-contact.png']) {
+for (const name of ['jade-contact.png']) {
   const png = readFileSync(new URL('../assets/models/'+name,import.meta.url))
   assert(scripts.some(js=>js.includes('data:image/png;base64,'+png.toString('base64'))),
     'Missing or modified inline texture: '+name)
 }
+for (const [directory,names,extension] of [
+  ['faxiang/v034',['state'],'json'],
+  ['faxiang/v034',['trails'],'bin'],
+  ['audio/prologue',['encounter','cheer','palm'],'mp3'],
+  ['carpet/v001',['silk','zones','params','stitch','weave'],'png']
+]) {
+  for(const stem of names){
+    const file=files.find(f=>f.startsWith(stem+'-')&&f.endsWith('.'+extension))
+    assert(file&&scripts.some(js=>js.includes(file)), 'Missing runtime resource: '+stem)
+    const raw=readFileSync(new URL('../assets/'+directory+'/'+stem+'.'+extension,import.meta.url))
+    assert(readFileSync(new URL('assets/'+file,root)).equals(raw),'Changed resource: '+file)
+  }
+  console.log('OK ·',names.length,directory,'files referenced and unchanged')
+}
 let original = 0, delivered = 0, views = 0
-for (const name of ['crowd_m','crowd_w','mupeiling','mupeiling_arms','faxiang']) {
+for (const name of ['crowd_m','crowd_w','mu_v004','feng_v005','faxiang','faxiang_v034','jade_flask']) {
   const file = assets.find(f=>f.startsWith(name+'-'))
   assert(file,'Missing production GLB: '+name)
   const raw = readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url))
   const packed = readFileSync(new URL('assets/'+file,root))
+  if(name==='mu_v004'||name==='faxiang_v034')assert(raw.equals(packed),'Unexpected change to prepacked '+name)
   const a = readGlb(raw), b = readGlb(packed)
   assert.equal(a.doc.bufferViews.length,b.doc.bufferViews.length)
   // Only container offsets and extension metadata are allowed to differ.
-  for (const key of ['accessors','meshes','nodes','skins','animations','images','textures','materials','scenes'])
+  for (const key of ['asset','accessors','meshes','nodes','skins','animations','images','textures','materials','scenes'])
     assert.deepEqual(b.doc[key],a.doc[key],name+' · '+key)
   for (const [i,view] of a.doc.bufferViews.entries()) {
     assert.equal(view.target,b.doc.bufferViews[i].target)

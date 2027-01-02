@@ -21,7 +21,7 @@ export function standards(area,s,places,maps){
   const z=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
   for(const mat of [m,z]){
     mat.onBeforeCompile=shader=>{
-      Object.assign(shader.uniforms,s,maps)
+      Object.assign(shader.uniforms,s,maps,{uClock:s.uFlowTime})
       shader.vertexShader='varying vec2 vFlag;\n'+cloth+'\n'+shader.vertexShader
         .replace('#include <begin_vertex>','vec3 transformed=hang(position);vFlag=uv;')
       if(mat===m)shader.fragmentShader=noise+'uniform sampler2D uCarve;varying vec2 vFlag;uniform float uClock;\n'+shader.fragmentShader

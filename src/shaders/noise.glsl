@@ -21,13 +21,14 @@ vec3 n3(vec2 p) {
   return textureLod(uSalt,(floor(p)+q*q*(3.-2.*q)+.5)/256.,0.).rgb;
 }
 const mat2 turn=mat2(.832,-.555,.555,.832);
-float f2(vec2 v) {
+float f2(vec2 v,vec4 band) {
   float a=.505*sn(v);v=turn*v*2.03+17.9;
-  a+=.252*sn(v);v=turn*v*2.06+8.7;
-  a+=.131*sn(v);v=turn*v*2.09+5.1;
-  a+=.071*sn(v);v=turn*v*2.11+6.5;
-  return a+.041*sn(v);
+  a+=.252*mix(.5,sn(v),band.x);v=turn*v*2.06+8.7;
+  a+=.131*mix(.5,sn(v),band.y);v=turn*v*2.09+5.1;
+  a+=.071*mix(.5,sn(v),band.z);v=turn*v*2.11+6.5;
+  return a+.041*mix(.5,sn(v),band.w);
 }
+float f2(vec2 v) {return f2(v,vec4(1.));}
 float f3(vec3 v) {
   return .534*noise3(v)+.267*noise3(v.yzx*2.07+6.15)
       +.133*noise3(v.zxy*4.46+28.2)+.066*ns(v*9.18);

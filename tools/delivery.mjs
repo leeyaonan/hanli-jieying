@@ -13,7 +13,9 @@ export function delivery() {
       const [file, query] = id.split('?')
       if (!file.endsWith('.glb') || !new URLSearchParams(query).has('url')) return
       this.addWatchFile(file)
-      const source = await packModel(await readFile(file))
+      // Both runtime exports already contain meshopt-compressed views.
+      const bytes = await readFile(file)
+      const source = ['mu_v004.glb','faxiang_v034.glb'].includes(basename(file)) ? bytes : await packModel(bytes)
       const ref = this.emitFile({type:'asset', name:basename(file), source})
       return 'export default import.meta.ROLLUP_FILE_URL_' + ref
     },
@@ -23,9 +25,13 @@ export function delivery() {
       order: 'post',
       handler(html, {path, bundle}) {
         const lab = path.endsWith('/faxiang.html')
+        // Hint only shared models in static HTML. preloadModels starts the
+        // selected flask and apparition before entry.
         const models = Object.values(bundle).filter(asset =>
+          !asset.names?.includes('feng_v005.glb') &&
           asset.type === 'asset' && asset.fileName.endsWith('.glb') &&
-          (!lab || asset.names.includes('faxiang.glb')))
+          (lab ? asset.names.includes('faxiang.glb') : !asset.names.some(name=>
+            ['jade_flask.glb','faxiang.glb','faxiang_v034.glb'].includes(name))))
         // Deterministic hints, starting with the largest transfer.
         models.sort((a,b) => b.source.length - a.source.length)
         return models.map(asset => ({

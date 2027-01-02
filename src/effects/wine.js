@@ -25,10 +25,11 @@ function stream(){
   g.setIndex(index)
   return g
 }
-export function pourWine(scene,s,hero,neck,head,jaw){
+export function pourWine(scene,s,hero,neck,head,lipAnchor,drops){
   const [start,rise,fade,end]=edit.arms.wine
   const mouth=V(),axis=V(),lip=V()
-  const beads=edit.arms.lastDrops.map(()=>new T.Vector4())
+  const rotation=new T.Quaternion()
+  const beads=drops.map(()=>new T.Vector4())
   const u={uBead:U(beads),uSunVec:s.uSunVec,uAge:U(0),uPour:U(new T.Vector4(start,rise,fade,end)),
     uAim:U(mouth),uAxis:U(axis),uFlight:U(0),uBehind:U(null),uPx:U(new T.Vector2())}
   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,
@@ -55,7 +56,7 @@ export function pourWine(scene,s,hero,neck,head,jaw){
     }
     renderer.copyFramebufferToTexture(u.uBehind.value)
   }
-  return t=>{
+  return (t,partLips)=>{
     mesh.visible=t>=start-.008&&t<end+.284&&neck.visible
     if(!mesh.visible)return
     u.uAge.value=t
@@ -65,13 +66,16 @@ export function pourWine(scene,s,hero,neck,head,jaw){
     axis.set(0,1,0).transformDirection(neck.matrixWorld)
     lip.set(0,-1,0).addScaledVector(axis,axis.y).normalize()
     mesh.position.addScaledVector(lip,.00172)
-    mouth.set(0,.081-.023*jaw.rotation.x,.102).applyMatrix4(head.matrixWorld).sub(mesh.position)
+    // Lip is the v004 anchor. The lower lip shifts a few millimetres as
+    // PartLips opens, measured in the rotated head frame.
+    lip.set(0,(-.53-3.07*partLips)*.001,-.00143).applyQuaternion(head.getWorldQuaternion(rotation))
+    lipAnchor.getWorldPosition(mouth).add(lip).sub(mesh.position)
     // Launch samples are in the rider's frame. The last drops have
     // left the metal rim and must not swing sideways with the wrist.
     for(let i=0;i<beads.length;i++){
-      const at=edit.arms.lastDrops[i]
-      lip.fromArray(at).applyMatrix4(hero.matrixWorld).sub(mesh.position)
-      beads[i].set(lip.x,lip.y,lip.z,at[3])
+      const {start,duration}=drops[i]
+      lip.copy(start).applyMatrix4(hero.matrixWorld).sub(mesh.position)
+      beads[i].set(lip.x,lip.y,lip.z,duration)
     }
     // Choose launch speed from the nozzle inclination and spout-to-lip
     // chord. Limit the flight time when the bottle is being turned back.

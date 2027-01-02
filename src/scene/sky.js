@@ -8,7 +8,7 @@ export function addSky(scene,shared) {
   const inv=U(new T.Matrix4())
   const mat=new T.ShaderMaterial({
     uniforms:{...shared,uInv:inv},
-    depthTest:false,depthWrite:false,
+    depthTest:true,depthWrite:false,
     vertexShader:`
       varying vec3 vRay;
       uniform mat4 uInv;
@@ -19,7 +19,9 @@ export function addSky(scene,shared) {
       }`,
     fragmentShader:noise+'\n'+sky,
   })
-  const dome=makeBackdrop(mat)
+  // At far depth, draw after opaque peaks and before transparent wisps.
+  // Hidden sky pixels can then skip the procedural cloud layers.
+  const dome=makeBackdrop(mat,1000)
   dome.onBeforeRender=(r,s,c)=>inv.value.copy(c.projectionMatrixInverse)
   scene.add(dome)
   const air=new T.HemisphereLight(0xc9e9ff,0x627067,1.75)

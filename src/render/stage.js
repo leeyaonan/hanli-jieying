@@ -2,6 +2,7 @@ import * as T from 'three'
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
+import {FXAAShader} from 'three/addons/shaders/FXAAShader.js'
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js'
 import {C,V,U,clamp,groupUniforms,updateUniforms} from '../scene/math.js'
 import {shared,syncShared} from '../scene/shared.js'
@@ -41,7 +42,12 @@ export function createStage(canvas,params,{falls,landmark}={}) {
     vertexShader:'varying vec2 vUv; void main(){ vUv=uv;gl_Position=vec4(position.xy,0.,1.); }',
     fragmentShader:finish,
   })
-  composer.addPass(renderPass);composer.addPass(bloom);composer.addPass(lens)
+  // The prologue, flight and apparition share one HDR edge pass before
+  // the final lens, at the current internal resolution.
+  const smoothEdges=new ShaderPass(FXAAShader)
+  smoothEdges.uniforms.resolution=lens.uniforms.uPixel
+  smoothEdges.enabled=false
+  composer.addPass(renderPass);composer.addPass(bloom);composer.addPass(smoothEdges);composer.addPass(lens)
   const u=lens.uniforms
   u.tRays=U(bloom.renderTargetsHorizontal[0].texture)
   let maxWidth=1832,pixelRatio=1.25,width=16,height=9,quality=2
@@ -108,6 +114,6 @@ export function createStage(canvas,params,{falls,landmark}={}) {
     else composer.render(0)
   }
   sync();resize()
-  return {get quality(){return quality},renderer,scene,camera,s,sky,valley,clouds,composer,bloom,lens,render,resize,sync,setQuality,
+  return {get quality(){return quality},renderer,scene,camera,s,sky,valley,clouds,composer,bloom,lens,smoothEdges,render,resize,sync,setQuality,
     dimensions:()=>[width,height],scale(v){softScale=clamp(v,.382,1);resize()}}
 }

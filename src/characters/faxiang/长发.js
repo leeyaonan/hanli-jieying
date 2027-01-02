@@ -59,11 +59,11 @@ varying vec4 tone;
 void main(){
  float a=1.-smoothstep(.043,.99,abs(width));
  vec4 grain=texture(uNoise,path*vec3(9.4,2.19,7.11)+uT*vec3(.009,-.11,.014));
- vec3 col=tone.rgb*(.67+.66*grain.g)+vec3(.43,1.,.81)*pow(grain.a,13.)*uDust*1.4;
+ vec3 col=mix(tone.rgb,vec3(.203,.857,.593),.19)*(.75+.49*grain.g)+vec3(.43,1.,.81)*pow(grain.a,13.)*uDust*1.4;
  float turn0=smoothstep(27.,29.,uNow)*(1.-smoothstep(34.41,35.8,uNow));
  float silver0=pow(grain.g,3.)+.63*pow(grain.a,7.)*uDust;
  col+=vec3(.137,1.13,.851)*turn0*(.066+.31*silver0+.13*grain.b)*(.43+.49*grain.r);
- gl_FragColor=vec4(col*uSpirit,a*tone.a);
+ gl_FragColor=vec4(col*uSpirit,a*tone.a*.67);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`
@@ -98,6 +98,7 @@ export function locks({T,make,meshes,common,random}){
   const rear=id===47||id===45
   const m=meshes.find(v=>v.userData.part===id)
   const {a,parts,inv}=batches(m)
+  const section=new Float32Array(a.position.count*4)
   if(parts.length!==(rear?22:7)||m.userData.sets!==1)throw Error('发束标架已变 '+id+' '+parts.length)
   for(const [start,count,c] of parts){
    const rings=[]
@@ -111,14 +112,19 @@ export function locks({T,make,meshes,common,random}){
     rings.push({center:center.divideScalar(c),row})
    }
    const tuft=rnd(),curl=rnd()*tau
-   const n=id===47?23:rear?11:19
+   // 同一缕从根到末梢只有一个色阶。贴图拆点使用相同的截面坐标。
+   for(let j=0;j<count;j++)for(let k=0;k<c;k++){
+    const i=start+j*c+k
+    section.set([Math.cos(tau*k/c),Math.sin(tau*k/c),j/(count-1),.26+.74*tuft],i*4)
+   }
+   const n=id===47?12:rear?6:11
    for(let i=0;i<n;i++){
     const first=c*((i+.92*rnd())/n),paths=[]
-    const spread=.85+.68*rnd(),fluff=i===1
-    const bend=fluff?.79+.24*rnd():.18+.29*rnd()
+    const spread=.96+.38*rnd(),fluff=i===1&&tuft>.45
+    const bend=fluff?.44+.19*rnd():.108+.179*rnd()
     const shade=.34*tuft+.66*rnd(),ph=rnd(),silk=rnd()
     const r0=(.000138+.000479*rnd()**2)*(id===47?1.46:rear?1.08:.91)
-    const drift=(fluff?.017:.0027+.0032*rnd())*(rear?1.:-.13)
+    const drift=(fluff?.012:.0021+.0021*rnd())*(rear?1.:-.13)
     for(let j=0;j<count;j++){
      const {center,row}=rings[j],s=j/(count-1)
      const q=first+c+bend*Math.sin(5.32*s+curl+.51*ph)+.078*Math.sin(13*s+curl)
@@ -146,6 +152,12 @@ export function locks({T,make,meshes,common,random}){
     total++
    }
   }
+  const flow=new Float32Array(a.position.count*4)
+  for(let j=0;j<a.position.count;j++){
+   const k=a._fx.getY(j)*4
+   flow.set(section.subarray(k,k+4),j*4)
+  }
+  m.geometry.setAttribute('_fx',new T.Float32BufferAttribute(flow,4))
  }
  total+=ears({T,data,idx,meshes,random})
  for(const [name,v] of Object.entries(data))geom.setAttribute(name,new T.Float32BufferAttribute(v,['fibre','grain','position'].includes(name)?3:4))

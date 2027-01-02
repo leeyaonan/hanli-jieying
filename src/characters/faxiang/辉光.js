@@ -76,7 +76,7 @@ export function atmosphere({T,root,common,meshes,random,trail,config}){
  const flares=streamers({T,make,common,config,trail,random})
  const mist0=currents({T,common,make,random,trail,config})
  const palm=tide({T,make,common,trail,config,random})
- const locks=crown({T,common,make,random})
+ const locks=crown({T,common,make,random,meshes})
  const long=brushed({T,make,meshes,common,random})
  const lower=roots({T,lightField,make,common})
  const dust=make(geo,dustV,dustF,44,true)

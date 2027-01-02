@@ -132,84 +132,82 @@ export const spiritFace=`
   }else if(lip){
    float recess=smoothstep(.031,.071,O.z);
    col=vec3(.002,.022,.023)+vec3(.014,.097,.076)*(.21+.29*recess+.24*br+.11*through);
-   if(m==40||m==41)col+=vec3(.074,.141,.139)*(.23+.41*form+.37*ti);
+   if(m==40||m==41)col+=vec3(.115,.242,.209)*(.16+.42*form+.19*ti+.40*fres);
    if(m==24)col+=vec3(.022,.42,.341)*(.064+.12*ri+.12*grains);
    a=1.;
   }else if(face){
-   // 保留母版五官。以头部空间的骨面分配侧光，所有分区都随原网格、视线与实灯转动。
+   // v035。只用静置坐标定位五官。光从法相左上方及身后的光轮入射，转头时光源留在原处。
    vec3 nh=normalize(mat3(uHeadLocal)*N),vh=normalize(mat3(uHeadLocal)*V);
-   vec3 lh=normalize(mat3(uHeadLocal)*L);
    vec2 xy=vec2(abs(O.x),O.y)*1000.;
    float x=xy.x,h=xy.y,z=O.z*1000.;
    float skin=smoothstep(33.,61.,z);
+   float sideFace=abs(vh.x),sideSign=sign(O.x);
+   float distanceMix=smoothstep(.51,1.71,length(vEye));
    float brow=spot(xy,vec2(17.,927.45),vec2(14.5,5.15))*skin;
    float socket=spot(xy,vec2(17.43,920.36),vec2(11.88,5.08))*skin;
    float canthus=spot(xy,vec2(26.1,921.),vec2(5.63,3.62))*skin;
    float browSlope=bell(h-924.24-.183*x,2.77)*bell(x-17.5,13.4)*skin;
    float root=spot(xy,vec2(4.5,920.),vec2(6.2,8.1))*skin;
-   float malar=bell(h-902.65-.282*x,5.36)*bell(x-24.71,12.25)*skin;
-   float lowerCheek=bell(h-883.32-.52*x,8.63)*bell(x-22.45,10.32)*skin;
    float wing=spot(xy,vec2(6.66,898.52),vec2(3.55,3.91))*skin;
    float tip=spot(xy,vec2(.0,899.71),vec2(5.16,5.05))*skin;
    float bridge=spot(xy,vec2(.0,908.7),vec2(4.1,15.13))*skin;
-   float sideWall=bell(x-(4.35+.056*(915.-h)),2.58)*bell(h-907.3,13.4)*skin;
-   float mouth=spot(xy,vec2(.62,882.4),vec2(13.29,4.31))*skin;
-   float chin=spot(xy,vec2(0.,867.52),vec2(13.57,7.12))*skin;
-   float valley=spot(xy,vec2(0.,874.75),vec2(9.34,2.44))*skin;
+   float sideWall=bell(x-(4.35+.056*(915.-h)),2.85)*bell(h-907.3,14.)*skin;
+   float mouth=spot(xy,vec2(.62,882.4),vec2(12.,4.31))*skin;
+   float chin=spot(xy,vec2(0.,867.52),vec2(10.6,7.12))*skin;
+   float valley=spot(xy,vec2(0.,874.75),vec2(7.5,2.68))*skin;
    float forehead=spot(xy,vec2(2.31,942.34),vec2(26.,17.73))*skin;
-   float sideJaw=(1.-smoothstep(22.,35.,x))*smoothstep(1.,18.,x)*bell(h-862.23-.57*x,6.42)*smoothstep(22.,53.,z);
-   // 明暗分界沿下颌骨由颏底抬向耳根。颈侧另接衣领反光，不把深色一直拖到领尖。
-   float jawHeight=859.1+.032*sq(min(26.,x));
-   float jawLine=bell(h-jawHeight,2.95)*smoothstep(31.,61.,z);
-   float jawPlane=bell(h-jawHeight-2.9,5.2)*smoothstep(31.,64.,z);
-   float contour=smoothstep(22.,37.,x)*skin;
-   float sideFace=abs(vh.x);
-   float distanceMix=smoothstep(.51,1.71,length(vEye));
-   float sideSign=sign(O.x);
-   // 受光边界由头骨法线与移动面光决定，另有穿过灵体的较慢一层。禁止随镜头重塑轮廓。
+   float temple=spot(xy,vec2(32.74,919.35),vec2(7.64,17.3))*skin;
+   float banked=1.-smoothstep(.19,.63,sideFace);
+   // 内层慢流有轻微视差。漫透光跨过脸颊，只有窄小的五官凹处吸收较多的光。
    vec3 seed=O-.0089*vh*(.46+.54*front);
    vec3 grainVec=texture(uNoise,seed*1.92+vec3(.018,-.043,.031)*uT).gbr-.5;
    float stream=cloud(seed*vec3(4.3,2.92,4.83)+.152*grainVec+vec3(.032,-.057,.041)*uT);
    float strata=cloud(O*vec3(9.12,6.81,8.52)+.091*turn+vec3(-.041,.063,-.037)*uT);
-   float trench=bell(stream-.535,.038)+.4*bell(strata-.418,.031);
-   float veil=sat(.14+.73*stream+.44*strata-.17);
-   float keyMove=.196*sin(uT*.713)+.106*sin(uT*.356+.91);
-   vec3 keyH=normalize(vec3(-.77+keyMove,.63+.09*ti,.43+.18*stream));
-   vec3 bounceH=normalize(vec3(.77,-.19,.37));
-   float keySide=smoothstep(.04,.76,dot(nh,keyH));
-   float bounceSide=smoothstep(.13,.81,dot(nh,bounceH));
-   float planeLight=sat(.18+.48*keySide+.24*bounceSide+.32*nh.y+.18*abs(nh.x));
-   float edgeBack=sat(.32+.56*dot(nh,lh)+.26*side);
-   float rim=pow(side,2.27)*(.39+.64*edgeBack);
-   float edgeAngle=sat(.22+.41*sideFace+.62*contour+.68*sideJaw+.48*jawPlane+.34*malar);
-   // 眼光只照亮眶缘。穿过额头、两颊和颈部的光仍取自玉色内层。
+   float veil=sat(.74*stream+.37*strata-.06);
+   float trench=bell(stream-.535,.048)+.4*bell(strata-.418,.041);
+   vec3 softKey=normalize(vec3(-.64+.18*sin(uT*.57),.71+.14*ti,.53));
+   float keySide=smoothstep(-.31,1.,dot(N,softKey));
+   float bounceSide=smoothstep(-.49,1.,dot(N,normalize(vec3(.76,-.17,.36))));
+   float planeLight=.61*keySide+.18*bounceSide+.21*sat(.38+.76*N.y);
+   float lamp=sat(.36+.65*uLamp+.28*blueFlash+.19*uShock);
+   float edgeBack=sat(.46+.52*dot(N,L)+.28*side);
+   float rim=side*side*(.34+.66*edgeBack);
    float jadeLight=max(blueFlash,.86*uShock);
-   float tint=sat(.14+.29*veil+.28*sideFace+.09*angleTurn+.13*uWarm)*(1.-.61*jadeLight);
-   vec3 cyan=mix(vec3(.012,.693,.385),vec3(.009,.635,.617),tint);
-   vec3 silver=mix(vec3(.319,1.091,.794),vec3(.319,1.06,1.23),tint);
-   vec3 shadow=mix(vec3(.0028,.023,.023),vec3(.0042,.036,.047),tint);
-   float fill=sat(.33+.44*veil+.17*ti+.12*planeLight);
-   float dark=sat(.35*forehead+.46*socket+.28*browSlope+.19*lowerCheek+.51*bridge+.28*root+.32*chin+.34*valley+.32*mouth);
-   float brightness=(.058+.147*planeLight+.083*veil+.037*br)*(.24+.71*fill);
-   brightness*=1.-.66*dark;
-   brightness*=.79+.22*smoothstep(.074,.574,y);
-   col=shadow*(.77+.24*veil)+cyan*brightness;
-   col*=1.-(.073+.076*(1.-keySide))*lowerCheek-.093*root-.071*forehead-.18*socket;
-   col*=1.-(.127+.157*angleTurn)*(1.-keySide)*skin*bell(h-898.,28.2)*bell(x-20.,14.7);
-   col+=cyan*(.016+.036*keySide+.014*trench)*malar;
-   float faceDust=speck(O*764.+vec3(.04,.48,.29),.152,.71)*uDust;
-   float banked=1.-smoothstep(.19,.63,sideFace);
-   // 眉弓和颧弓各自有清晰端点，面颊保留较大暗面。两侧亮度随真实转头变化。
-   float zygoma=bell(h-903.61-.206*x,3.42)*bell(x-26.1,10.9)*skin;
-   float temple=spot(xy,vec2(32.74,919.35),vec2(6.12,14.27))*skin;
-   float browTop=bell(h-927.16-.196*x,2.96)*bell(x-18.3,13.2)*skin;
-   float facing=sat(.31+.57*keySide+.33*planeLight+.09*edgeBack);
-   col+=cyan*(.073*malar+.119*temple+.05*browTop+.062*sideWall)*(.22+.86*facing)*(.45+.67*veil);
-   col+=silver*(.021*zygoma+.043*temple+.032*sideJaw+.043*browTop)*(.37+.51*keySide+.32*trench);
-   col+=mix(cyan,silver,.51)*(.29*rim+.177*edge+.106*edgeBack+.105*contour)*edgeAngle*(.43+.61*ti+.23*trench)*(1.-.517*jawPlane);
-   col+=silver*jawPlane*(.011+.019*planeLight+.054*fres)*(.47+.61*stream);
-   col+=silver*jawLine*(.02+.063*side+.101*ri)*(.43+.39*br+.47*trench+.52*faceDust);
-   col+=cyan*chin*(.013+.027*planeLight+.021*trench);
+   float tint=sat(.12+.23*veil+.15*sideFace+.10*angleTurn+.045*uWarm)*(1.-.7*jadeLight);
+   vec3 cyan=mix(vec3(.028,.719,.457),vec3(.019,.666,.606),tint);
+   vec3 silver=mix(vec3(.401,1.14,.849),vec3(.355,1.10,1.06),tint);
+   vec3 shadow=mix(vec3(.005,.027,.024),vec3(.006,.043,.045),tint);
+   float absorb=.31*forehead+.28*socket+.20*browSlope+.34*bridge+.24*root+.38*chin+.13*valley+.20*mouth;
+   float lightThrough=(.033+.078*veil+.019*br+.021*lamp+.014*silk)*(.8+.26*ti);
+   float energy=(lightThrough+.171*planeLight)*(.84+.16*smoothstep(.074,.574,y));
+   energy*=1.-sat(absorb);
+   col=shadow*(.74+.3*veil)+cyan*energy;
+   // 从太阳穴向侧颊散射。下颌只接实际掠射光，去掉沿颏底绘制的弧线。
+   float outer=smoothstep(18.,39.,x)*smoothstep(26.,54.,z);
+   float facialEdge=smoothstep(4.,24.,x);
+   float contour=smoothstep(22.,37.,x)*skin;
+   float oblique=smoothstep(.18,.89,abs(nh.x));
+   float cheek=outer*(.22+.78*oblique)*(.59+.41*smoothstep(858.,916.,h));
+   float outline=sat(.57*outer+.64*oblique+.41*sideFace)*(.59+.41*smoothstep(855.,890.,h));
+   float scatter=(.58+.42*lamp)*(.68+.54*veil+.15*trench);
+   col+=mix(cyan,silver,.53)*cheek*(.096+.163*edgeBack+.137*keySide)*scatter;
+   col+=silver*(.224*rim+.103*edge)*outline*scatter*mix(.43,1.,facialEdge);
+   // 衣领回光只落在朝下的骨面。转向观众时光带变窄，颏中留一块沉静的墨绿。
+   float underside=smoothstep(.08,.76,-nh.y)*smoothstep(32.,62.,z)*(1.-smoothstep(874.,890.,h));
+   float grazing=sat(.37*fres+.94*rim+.71*edge);
+   float reflection=(.037+.084*grazing+.023*oblique)*underside;
+   float contourLight=(.028+.085*oblique)*grazing*smoothstep(27.,59.,z)*facialEdge;
+   col+=mix(silver,cyan,.24)*(reflection+contourLight)*scatter;
+   float diffusion=(.009+.026*trench+.034*br+.021*veil)*(.21+.76*oblique)*facialEdge;
+   col+=mix(cyan,silver,.28)*diffusion*(.35+.65*skin)*(.58+.42*lamp);
+   col+=silver*(.015+.037*trench+.022*veil)*(.15+.45*cheek+.29*temple)*(.27+.78*lamp);
+   col+=silver*temple*(.034+.051*keySide+.04*trench)*lamp;
+   col+=cyan*(.024*sideWall+.023*brow)*(.35+.73*keySide);
+   // 额角和侧颊慢透光，眉心与鼻梁留出纵向暗面，避免鼻侧掠射光连成两条亮边。
+   float marrow=smoothstep(.29,.72,.64*stream+.36*ti);
+   float tintDepth=.36+.45*marrow+.23*veil;
+   col+=mix(silver,cyan,.54)*(.03+.055*edgeBack)*tintDepth*(.35+.65*lamp)*outer;
+   col+=silver*.027*tintDepth*(.22+.53*skin)*(.45+.51*stillness+.37*lockOn);
    // 鼻梁的明面偏一侧，翼沟与鼻底由几何深度分离。迎面不画两个对称的光圈。
    float bridgeEdge=bell(x-4.06-.055*(914.-h),1.47)*bell(h-908.7,14.2)*skin;
    float edgeWing=bell(x-8.87+.195*sq((h-899.4)*.59),.88)*bell(h-899.45,4.65)*skin;
@@ -217,19 +215,19 @@ export const spiritFace=`
    float underN=spot(xy,vec2(4.53,896.44),vec2(2.88,1.81))*skin;
    float cut=bell(h-893.96,2.21)*bell(x,6.86)*skin;
    float noseShadow=sat(.77*tip+.224*bridge+.44*underN+.34*cut+.38*wing);
-   col=mix(col,shadow*(.81+.67*stream)+cyan*(.017+.031*planeLight),noseShadow*.75);
-   col*=1.-.51*underN*(1.-smoothstep(79.4,83.2,z))-.173*cut;
+   col=mix(col,shadow*(.81+.67*stream)+cyan*(.017+.031*planeLight),noseShadow*.57);
+   col*=1.-.42*underN*(1.-smoothstep(79.4,83.2,z))-.173*cut;
    float underWing=bell(h-(897.45-.203*sq(x-4.72)+.126*(z-80.)),.72)*bell(x-4.66,3.34)*skin;
    float nostril=smoothstep(78.3,82.4,z)*bell(h-898.2,3.61);
-   col=mix(col,shadow+cyan*(.027+.063*ti+.037*keySide),banked*sat(.54*wing+.22*tip+.48*nostril));
+   col=mix(col,shadow+cyan*(.035+.065*ti+.044*keySide+.016*veil),banked*sat(.54*wing+.22*tip+.48*nostril));
    float noseLight=.28+.43*keySide+.22*bounceSide+.39*abs(nh.x)+.27*trench;
-   col+=mix(silver,emerald,.39)*(.071*sideWall+.047*bridgeEdge)*(.36+.59*keySide)*(.53+.47*ti+.16*trench);
-   col+=silver*(.009*wing+.089*edgeWing+.069*backWing+.073*wing*ri+.105*underWing)*noseLight*(.43+.38*veil+.31*trench+.93*faceDust);
+   col+=mix(silver,emerald,.39)*(.031*sideWall+.042*bridgeEdge)*(.36+.59*keySide)*(.53+.47*ti+.16*trench);
+   col+=silver*(.012*wing+.104*edgeWing+.083*backWing+.072*wing*ri+.131*underWing)*noseLight*(.43+.38*veil+.31*trench+.48*grains);
    col+=cyan*tip*(.038+.057*keySide)*smoothstep(86.,87.5,z);
    // 闭目保持睑缘连续，开眼时留出瞳仁与上睑之间的阴影。
    float closed=1.-smoothstep(.11,.77,uOpen);
    float eyeLight=(.24+.58*uEye+.15*angleTurn+.13*blueFlash)*uOpen;
-   col*=1.-.32*browSlope-.23*socket-.19*brow;
+   col*=1.-.245*browSlope-.158*socket-.149*brow;
    col+=eyeHue*(.093*socket+.14*canthus+.04*temple)*(.24+.68*eyeLight+.2*blueFlash);
    col+=mix(eyeHue,ice,.47)*(.039*socket+.068*canthus)*closed*(.51+.61*ti);
    if(vFX.z<4.9){
@@ -245,59 +243,43 @@ export const spiritFace=`
    float bead=bell(h-917.18-.111*(x-17.5),1.61)*bell(x-17.6,8.59)*skin;
    float waterGlow=sat(litEyes+.28*blueFlash+.24*lockOn)*smoothstep(.091,.43,uOpen);
    col+=mix(eyeHue,ice,.27)*waterGlow*(.131*bead+.031*socket+.037*canthus)*(.51+.54*veil+.32*trench);
-   // 两唇高光分别聚于中线、唇下，嘴角向暗面收束。
+   // 让真实唇形分开上下唇，收敛嘴角光线，保留唇珠、唇缝中段和唇下的转面。
    float philtrum=spot(xy,vec2(1.56,889.92),vec2(2.43,3.37))*skin;
-   float bowLip=bell(h-885.19-.621*bell(x-3.49,2.12)+.204*x,1.48)*bell(x,9.73)*skin;
-   float lowerLip=bell(h-880.37-.091*x,1.48)*bell(x,8.42)*skin;
-   float down=smoothstep(.005,.304,vh.y)*banked;
-   float lipSide=smoothstep(4.61,12.52,x);
-   float seam=bell(h-882.53+.147*bell(x,2.91)+(.546+.213*banked+.69*down)*lipSide,.593)*bell(x,9.46)*skin;
-   float lipEdge=spot(xy,vec2(10.64,882.14-.81*down),vec2(2.91,1.26))*skin;
-   float cornerShade=spot(xy,vec2(11.33,883.45),vec2(4.11,1.75))*skin;
-   float lipPlane=sat(.28+.73*nh.y+.24*keySide);
-   col*=1.-.28*philtrum-.29*valley-.21*mouth-(.13+.33*down)*cornerShade;
-   col+=mix(emerald,silver,.33)*(.067*bowLip+.054*lowerLip)*(.34+.76*lipPlane)*(.64+.59*keySide);
-   col+=cyan*(.094*bowLip+.069*lowerLip+.021*lipEdge)*(.44+.79*lipPlane);
-   col+=silver*(.286*seam+.047*bowLip+.082*lowerLip*lipPlane+.027*lipEdge)*(.34+.43*ti+.22*veil+.33*trench+.84*faceDust);
-   // 星尘分两层，近表碎亮与深层慢光在转头时分离，眼鼻口附近控制密度。
-   float crystal=speck(O*816.+vec3(.61,.82,.47),.116,.68);
-   float moteH=speck(O*535.+grainVec*.105,.081,.42);
-   float pearl=speck(seed*920.+vec3(.033,-.078,.046)*uT,.097,.51);
-   float diffuseSpark=sat(.19+.41*contour+.49*rim+.25*temple+.21*malar+.21*chin+.26*brow+.51*seam+.32*wing+.35*jawLine);
-   float haze=.18+.46*tut+.46*lockOn+.15*angleTurn+.173*uWarm+.29*stillness+.186*blueFlash;
-   float pickup=(.19+.61*diffuseSpark+.34*trench+.21*veil)*(.29+.81*ti)*uDust;
-   col+=silver*(1.27*crystal+.91*pearl+1.61*moteH+.48*grains)*pickup*(.36+haze);
-   col+=mix(ice,emerald,.46)*(.021+.048*trench+.032*vein)*diffuseSpark*(.35+.53*veil);
-   // 冰蓝反光收在外眦，颧面与下颌随原来的闪光节奏透出浅翠。
-   vec3 transmitted=mix(emerald,silver,.36+.42*veil);
-   float jadeBounce=.044*(1.-.74*forehead-.59*noseShadow)+.026*trench
-                   +.058*malar+.021*lowerCheek+.074*jawPlane+.023*chin;
-   col+=blueFlash*(transmitted*jadeBounce+.076*canthus*eyeHue);
-   col+=silver*(.73*crystal+.37*moteH+.24*pearl)*(.42*seam+.51*wing+.43*sideJaw+.3*bridgeEdge+.43*lipEdge+.43*jawLine)*uDust;
-   // 近镜下看见贴肤星屑的明暗变化，台前距离只留下少数可分辨的星点。
-   float accents=sat(.63*tut+.47*stillness+.66*lockOn+.23*angleTurn+.26*uWarm+.17*closed);
-   float emberSkin=speck(O*531.+vec3(.115,.81,.349),.135,.74)*uDust;
-   float glimmerSkin=(.84*crystal+1.28*emberSkin+.73*pearl)*(.44+.61*veil+.63*trench);
-   float feature=sat(.84*seam+.31*mouth+.41*wing+.71*edgeWing+.39*canthus+.52*temple+.38*jawPlane);
-   col+=mix(emerald,ice,.73)*glimmerSkin*(.073+.674*accents)*(.21+.74*feature+.34*contour+.117*malar)*(1.-.51*distanceMix);
-   col+=silver*(.043*edgeWing+.061*backWing+.053*seam+.094*lipEdge+.068*lowerLip+.062*jawLine+.033*bridgeEdge)*(.16+accents)*(.39+.63*veil+.91*emberSkin+.41*trench);
-   // 领内保持较浅的通透青色，颏下只保留一条投影。颈根是独立的材质区。
+   float bowLip=bell(h-885.19-.621*bell(x-3.49,2.12)+.204*x,1.48)*bell(x,8.37)*skin;
+   float lowerLip=bell(h-880.37-.091*x,1.25)*bell(x,7.69)*skin;
+   float seam=bell(h-882.53+.147*bell(x,2.91)+.51*smoothstep(4.,11.,x),.66)*bell(x,8.69)*skin;
+   float lipPlane=sat(.34+.61*nh.y+.21*keySide);
+   col*=1.-.16*philtrum-.14*valley-.12*mouth;
+   col+=mix(cyan,silver,.59)*(.109*bowLip+.134*lowerLip)*(.39+.78*lipPlane);
+   col+=silver*(.218*seam+.092*lowerLip*lipPlane)*(.46+.53*ti+.23*trench);
+   // 微光贴着皮肤，少量更亮的晶粒沉在玉色内部。用同一缓流控制闪烁，避免逐帧换点。
+   vec3 lattice=mat3(.739,-.654,.158,.562,.469,-.681,.371,.592,.717)*O;
+   float pore=speck(lattice*832.+vec3(.61,.82,.47),.124,.57);
+   float fleck=speck(lattice*491.+vec3(.115,.81,.349),.127,.29);
+   float pearl=speck(seed*625.+vec3(.033,.62,.18),.129,.36);
+   float gathering=sat(.74*tut+.59*lockOn+.48*angleTurn+.49*uWarm+.18*closed);
+   float clearSkin=sat(.61*socket+.34*browSlope+.68*tip+.34*mouth+.29*bridge);
+   float pickup=(.34+.54*gathering+.12*stillness+.055*jadeLight+.24*tut)
+      *(.38+.46*cheek+.22*temple+.29*outline+.33*rim+.16*facialEdge)*(1.-.76*clearSkin);
+   float glint=smoothstep(.26,.74,ti+.18*(strata-.5));
+   float sparks=(.99*pore+.23*grains+(.39+1.14*glint)*fleck+.65*pearl)*pickup;
+   float detailSpark=(.59*wing+.77*edgeWing+1.21*seam+.52*lowerLip+.29*bridgeEdge+.41*canthus);
+   col+=silver*(sparks+(.96*pore+1.36*fleck)*detailSpark*(.38+.64*gathering))*uDust;
+   col+=silver*(.038*edgeWing+.043*backWing+.047*seam+.027*bridgeEdge)*(.36+.64*gathering)*(.57+.68*veil+.34*trench);
+   // 开目时浅翠从两侧向内透，眼光保留冰蓝。临台金光下眉眼仍有清晰的暗面。
+   col+=blueFlash*(mix(emerald,silver,.43)*(.047+.043*cheek+.017*veil)*(1.-.72*forehead-.56*noseShadow)+.076*canthus*eyeHue);
+   col*=1.-(.147+.166*absorb+.118*socket+.086*bridge)*uWarm*skin;
+   col+=mix(emerald,silver,.49)*(.054*temple+.021*canthus+.037*cheek)*uWarm;
+   col+=cyan*.028*uWarm*(.35+.65*marrow)*skin;
    float throat=1.-smoothstep(839.,863.,h);
    throat=max(throat,(1.-smoothstep(34.1,56.,z))*(1.-smoothstep(863.91,887.8,h)));
-   float fieldLight=sat(.18+.57*stream+.21*trench+.16*ti);
-   // 半透明气层有强弱，暗面仍留中间调。额、颏和鼻翼不共用大面积镜面光。
-   col+=mix(cyan,ice,.33)*(.006+.028*fieldLight+.012*silk+.052*faceDust)*(.54+.38*banked+.25*temple)*(1.-.59*socket-.46*browSlope);
-   col+=mix(emerald,ice,.51)*(.016+.146*faceDust+.027*trench)*(.29+.41*lipEdge+.34*chin+.39*wing+.43*sideJaw+.33*malar+.38*socket);
    float cord=bell(x-13.8-.205*(h-846.),4.81);
    float collar=bell(h-838.,26.);
-   float shadowJaw=smoothstep(838.,862.,h)*(1.-smoothstep(864.,881.,h))*smoothstep(16.,47.,z);
-   vec3 neckCol=cyan*(.054+.113*veil+.056*planeLight+.029*trench+.069*cord+.042*collar);
-   neckCol+=mix(cyan,silver,.54)*(.071*rim+.067*edgeBack+.042*ti+.062*keySide+.116*crystal*uDust);
-   neckCol*=1.-.63*shadowJaw;
+   float shadowJaw=smoothstep(828.,856.,h)*(1.-smoothstep(864.,881.,h))*smoothstep(16.,47.,z);
+   vec3 neckCol=cyan*(.046+.093*veil+.062*planeLight+.029*trench+.069*cord+.042*collar);
+   neckCol+=mix(cyan,silver,.54)*(.071*rim+.067*edgeBack+.042*ti+.062*keySide+.097*pore*uDust);
+   neckCol*=1.-.64*shadowJaw;
    col=mix(col,neckCol,throat);
-   // 强逆光下依旧留住窄鼻梁与眼下的转面，低亮区逐层吃光，发亮的虹膜保持独立。
-   col*=1.-(.087+.099*dark+.136*lowerCheek+.109*socket+.121*bridge)*uWarm*skin;
-   col+=mix(emerald,silver,.43)*(.064*temple+.041*jawPlane+.036*canthus+.234*crystal*uDust)*(.37+.59*trench)*uWarm;
    a=.997-.021*contour-.023*rim-.061*throat;
 `
 

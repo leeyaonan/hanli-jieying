@@ -12,7 +12,7 @@
 |---|---:|---:|---|
 |[mu_v004.glb](models/mu_v004.glb)|576,634|164|慕沛灵 v004 轻量导出。序章、正片与第一人称共用，[动作](../src/characters/mu-motion.js)和[模型](../src/characters/mu.js)分开维护|
 |[feng_v005.glb](models/feng_v005.glb)|25,591|98|冯公子 v005，六段序章动作，见 [feng.js](../src/prologue/feng.js)|
-|[faxiang_v034.glb](models/faxiang_v034.glb)|392,062|188|默认韩立法相，含 FX29 台前表演、FX28 导演表演和 48 张贴图|
+|[faxiang_v034.glb](models/faxiang_v034.glb)|392,062|188|法相 v041 的基础模型，含 FX29 台前表演、FX28 导演表演和 48 张贴图|
 |[faxiang.glb](models/faxiang.glb)|99,920|138|初版打样页与 `?faxiang=original` 对照入口，带 Manifest 动画，见 [manifestation.js](../src/characters/manifestation.js)|
 |[crowd_m.glb](models/crowd_m.glb)|168,481|—|男弟子 v003，M01 至 M04，见 [gathering.js](../src/characters/gathering.js)|
 |[crowd_w.glb](models/crowd_w.glb)|75,990|—|女弟子 v001 月白和 v007 青衣，站位见 [attendance.json](../src/data/attendance.json)|

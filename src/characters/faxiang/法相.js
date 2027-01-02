@@ -52,7 +52,8 @@ export function state(t,marks){
 export function createHanLi({scene,gltf,config,trail,position=[0,0,0],scale=1}={}){
  if(config.release!=='v034'||gltf.animations.length!==2||gltf.parser.json.asset.extras.source!==config.source)throw Error('运行数据与母版不符')
  const root=new T.Group(),body=gltf.scene,meshes=[],maps=new Set()
- root.name='韩立法相 · v034';root.position.fromArray(position);root.scale.setScalar(scale);root.add(body)
+ // 造型、流迹与两套表演保持 v034，单独标记实时面部着色版本。
+ root.name='韩立法相 · v035';root.position.fromArray(position);root.scale.setScalar(scale);root.add(body)
  if(scene)scene.add(root)
  const mixer=new T.AnimationMixer(body),clip=gltf.animations.find(c=>c.name==='FX28')
  const terraceClip=gltf.animations.find(c=>c.name==='FX29')
